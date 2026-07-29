@@ -1,0 +1,1357 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>YatraMatch – India Travel Buddy Finder</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.31.0/dist/tabler-icons.min.css"/>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#0d0a1a;color:#f0ece8;min-height:100vh}
+:root{
+  --sf:#FF6B00;--sf2:#FF9A3C;--gr:#138808;--g2:#2ECC71;
+  --pr:#C84B31;--pl:#E8693D;--ac:#F5A623;--a2:#2ECC71;
+  --bg:#0d0a1a;--bg2:#130e22;--bg3:#1c1530;--card:#17122a;
+  --bd:rgba(200,75,49,.25);--tx:#f0ece8;--t2:#b8a99a;--t3:#7a6a5a
+}
+/* ── TRICOLOR ── */
+.tbar{height:4px;background:linear-gradient(90deg,#FF9933 33.3%,#fff 33.3% 66.6%,#138808 66.6%)}
+/* ── UTILS ── */
+.hidden{display:none!important}
+input,textarea,select{font-family:inherit}
+::-webkit-scrollbar{width:4px}::-webkit-scrollbar-thumb{background:rgba(200,75,49,.3);border-radius:4px}
+/* ── AUTH OVERLAY ── */
+#auth-overlay{position:fixed;inset:0;background:#0d0a1a;z-index:1000;display:flex;align-items:center;justify-content:center;padding:1rem}
+.auth-box{background:var(--bg2);border:1px solid var(--bd);border-radius:20px;padding:2.5rem 2rem;width:100%;max-width:420px;position:relative}
+.auth-logo{display:flex;align-items:center;gap:10px;font-size:1.3rem;font-weight:800;margin-bottom:.4rem;justify-content:center}
+.auth-logo-icon{width:40px;height:40px;background:linear-gradient(135deg,var(--sf),var(--pr));border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:20px}
+.auth-logo span{color:var(--sf)}
+.auth-sub{text-align:center;color:var(--t2);font-size:13px;margin-bottom:2rem}
+.auth-tabs{display:flex;background:var(--bg3);border-radius:10px;padding:3px;margin-bottom:1.5rem}
+.auth-tab{flex:1;padding:8px;border-radius:8px;border:none;background:transparent;color:var(--t2);font-size:13px;font-weight:600;cursor:pointer;transition:all .2s}
+.auth-tab.on{background:var(--pr);color:#fff}
+.afield{margin-bottom:1rem}
+.afield label{display:block;font-size:11px;font-weight:700;color:var(--t3);text-transform:uppercase;letter-spacing:.6px;margin-bottom:5px}
+.ainp{width:100%;background:var(--bg3);border:1px solid var(--bd);border-radius:10px;color:var(--tx);padding:11px 14px;font-size:14px;outline:none;transition:border .2s}
+.ainp:focus{border-color:var(--pr)}
+.ainp.err{border-color:#e74c3c}
+.aerr{color:#e74c3c;font-size:11px;margin-top:4px;display:none}
+.aerr.show{display:block}
+.abtn{width:100%;padding:13px;background:linear-gradient(90deg,var(--sf),var(--pr));color:#fff;border:none;border-radius:11px;font-size:15px;font-weight:700;cursor:pointer;margin-top:.5rem;transition:all .2s;display:flex;align-items:center;justify-content:center;gap:8px}
+.abtn:hover{opacity:.9;transform:translateY(-1px)}
+.abtn:disabled{opacity:.5;cursor:not-allowed;transform:none}
+.adivider{text-align:center;color:var(--t3);font-size:12px;margin:1.2rem 0;position:relative}
+.adivider::before,.adivider::after{content:'';position:absolute;top:50%;width:42%;height:1px;background:var(--bd)}
+.adivider::before{left:0}.adivider::after{right:0}
+.demo-btn{width:100%;padding:10px;background:transparent;border:1px solid var(--bd);border-radius:10px;color:var(--t2);font-size:13px;cursor:pointer;transition:all .2s}
+.demo-btn:hover{background:var(--bg3);color:var(--tx)}
+/* ── ONBOARDING ── */
+#onboard-overlay{position:fixed;inset:0;background:#0d0a1a;z-index:999;display:flex;align-items:center;justify-content:center;padding:1rem}
+.ob-box{background:var(--bg2);border:1px solid var(--bd);border-radius:20px;padding:2rem;width:100%;max-width:520px;max-height:90vh;overflow-y:auto}
+.ob-step{display:none}.ob-step.on{display:block}
+.ob-prog{display:flex;gap:6px;margin-bottom:1.5rem;justify-content:center}
+.ob-dot{width:8px;height:8px;border-radius:50%;background:var(--bg3);transition:all .3s}
+.ob-dot.on{background:var(--pr);width:24px;border-radius:4px}
+.ob-title{font-size:1.3rem;font-weight:800;margin-bottom:.4rem}
+.ob-sub{color:var(--t2);font-size:13px;margin-bottom:1.5rem;line-height:1.6}
+/* ── NAV ── */
+nav{background:rgba(13,10,26,.97);border-bottom:1px solid var(--bd);padding:0 1.5rem;height:60px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100}
+.logo{display:flex;align-items:center;gap:10px;font-size:1.2rem;font-weight:800}
+.logo-icon{width:36px;height:36px;background:linear-gradient(135deg,var(--sf),var(--pr));border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:18px}
+.logo em{font-style:normal;color:var(--sf)}
+.ntabs{display:flex;gap:4px}
+.ntab{padding:7px 13px;border-radius:9px;border:none;background:transparent;color:var(--t2);cursor:pointer;font-size:13px;font-weight:500;transition:all .2s;white-space:nowrap}
+.ntab:hover{background:var(--bg3);color:var(--tx)}
+.ntab.on{background:var(--pr);color:#fff}
+.nav-user{display:flex;align-items:center;gap:10px}
+.nav-avatar{width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,var(--sf),var(--pr));display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;color:#fff;cursor:pointer}
+.nav-name{font-size:13px;font-weight:600;color:var(--t2)}
+.logout-btn{padding:5px 12px;border-radius:8px;border:1px solid var(--bd);background:transparent;color:var(--t3);font-size:12px;cursor:pointer;transition:all .2s}
+.logout-btn:hover{color:var(--pr);border-color:var(--pr)}
+/* ── PAGES ── */
+.page{display:none}.page.show{display:block}
+/* ── HERO ── */
+.hero{padding:3.5rem 2rem 2.5rem;text-align:center;background:radial-gradient(ellipse at 30% 40%,rgba(200,75,49,.2) 0%,transparent 60%),radial-gradient(ellipse at 70% 60%,rgba(255,107,0,.15) 0%,transparent 60%),#0d0a1a;position:relative;overflow:hidden}
+.om{position:absolute;right:-40px;top:-40px;font-size:260px;opacity:.03;pointer-events:none}
+.badge{display:inline-flex;align-items:center;gap:6px;background:rgba(200,75,49,.15);border:1px solid rgba(200,75,49,.35);border-radius:20px;padding:5px 16px;font-size:12px;color:var(--sf2);margin-bottom:1.2rem;font-weight:500}
+.hero h1{font-size:2.6rem;font-weight:800;line-height:1.1;margin-bottom:.8rem;letter-spacing:-1px}
+.hero h1 em{font-style:normal;background:linear-gradient(90deg,var(--sf),var(--pr));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.hero p{color:var(--t2);font-size:.95rem;max-width:480px;margin:0 auto 1.8rem;line-height:1.7}
+.hero-btns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.bp{background:linear-gradient(90deg,var(--sf),var(--pr));color:#fff;border:none;padding:11px 24px;border-radius:10px;font-size:14px;font-weight:700;cursor:pointer;transition:all .2s;display:inline-flex;align-items:center;gap:7px}
+.bp:hover{opacity:.9;transform:translateY(-1px)}
+.bo{background:transparent;color:var(--tx);border:1px solid var(--bd);padding:11px 24px;border-radius:10px;font-size:14px;cursor:pointer;transition:all .2s;display:inline-flex;align-items:center;gap:7px}
+.bo:hover{background:var(--bg3)}
+/* ── ZONES ── */
+.zones{display:flex;justify-content:center;gap:.5rem;padding:1rem 2rem;background:var(--bg2);border-bottom:1px solid var(--bd);flex-wrap:wrap}
+.zpill{padding:5px 13px;border-radius:18px;border:1px solid var(--bd);background:transparent;color:var(--t2);font-size:12px;font-weight:600;cursor:pointer;transition:all .2s}
+.zpill:hover,.zpill.on{background:var(--pr);color:#fff;border-color:var(--pr)}
+/* ── STATS ── */
+.stats{display:flex;justify-content:center;gap:2.5rem;padding:1.2rem 2rem;border-bottom:1px solid var(--bd);background:var(--bg2);flex-wrap:wrap}
+.snum{font-size:1.5rem;font-weight:800;color:var(--sf2)}
+.slbl{font-size:11px;color:var(--t3);margin-top:2px}
+/* ── SPLIT ── */
+.split{display:grid;grid-template-columns:370px 1fr;min-height:calc(100vh - 220px)}
+.pane{padding:1.5rem;overflow-y:auto}
+.pane-l{border-right:1px solid var(--bd);background:var(--bg2)}
+.pane-r{background:var(--bg)}
+/* ── FORM ── */
+.stitle{font-size:.9rem;font-weight:700;margin-bottom:1.2rem;display:flex;align-items:center;gap:8px}
+.stitle i{color:var(--sf)}
+.fg{margin-bottom:1rem}
+.flbl{font-size:10px;font-weight:700;color:var(--t3);text-transform:uppercase;letter-spacing:.7px;margin-bottom:5px;display:block}
+.finp,.fsel,.ftxt{width:100%;background:var(--bg3);border:1px solid var(--bd);border-radius:9px;color:var(--tx);padding:10px 13px;font-size:13px;outline:none;transition:border .2s;font-family:inherit}
+.finp:focus,.fsel:focus,.ftxt:focus{border-color:var(--pr)}
+.fsel option{background:var(--bg3)}
+.ftxt{resize:vertical;min-height:70px;line-height:1.5}
+.dr{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:5px}
+.tag{padding:5px 11px;border-radius:16px;font-size:11px;cursor:pointer;border:1px solid var(--bd);color:var(--t2);background:var(--bg3);transition:all .2s;font-weight:500;user-select:none}
+.tag.on{background:var(--pr);color:#fff;border-color:var(--pr)}
+.tag:hover:not(.on){border-color:var(--pr);color:var(--tx)}
+.sll{display:flex;justify-content:space-between;font-size:10px;color:var(--t3);margin-bottom:4px}
+input[type=range]{width:100%;accent-color:var(--pr);cursor:pointer}
+.sv{text-align:center;margin-top:5px;font-size:.95rem;font-weight:700;color:var(--sf2)}
+.bfind{width:100%;padding:12px;background:linear-gradient(90deg,var(--sf),var(--pr));color:#fff;border:none;border-radius:10px;font-size:14px;font-weight:700;cursor:pointer;margin-top:.8rem;transition:all .2s;display:flex;align-items:center;justify-content:center;gap:8px}
+.bfind:hover{opacity:.9;transform:translateY(-1px)}
+.bfind:disabled{opacity:.5;cursor:not-allowed;transform:none}
+/* ── RESULT TABS ── */
+.rtabs{display:flex;gap:6px;margin-bottom:1.2rem}
+.rtab{padding:7px 14px;border-radius:9px;border:1px solid var(--bd);background:transparent;color:var(--t2);font-size:12px;font-weight:600;cursor:pointer;transition:all .2s}
+.rtab.on{background:var(--pr);color:#fff;border-color:var(--pr)}
+/* ── MATCH CARDS ── */
+.mcard{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:1.1rem;margin-bottom:.9rem;transition:all .25s;position:relative;overflow:hidden}
+.mcard:hover{border-color:rgba(200,75,49,.5);transform:translateY(-2px);box-shadow:0 6px 24px rgba(200,75,49,.12)}
+.mcard::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,#FF9933,#fff 50%,#138808);opacity:0;transition:opacity .2s}
+.mcard:hover::before{opacity:1}
+.mh{display:flex;align-items:center;gap:12px;margin-bottom:10px}
+.mava{width:46px;height:46px;border-radius:13px;display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:800;color:#fff;flex-shrink:0}
+.mname{font-weight:700;font-size:14px}
+.mloc{font-size:11px;color:var(--t3);margin-top:2px}
+.msc{margin-left:auto;width:46px;height:46px;border-radius:50%;background:rgba(46,204,113,.1);border:2px solid var(--a2);display:flex;flex-direction:column;align-items:center;justify-content:center;flex-shrink:0}
+.msc-n{font-size:.95rem;font-weight:800;color:var(--a2);line-height:1}
+.msc-l{font-size:8px;color:var(--t3)}
+.chips{display:flex;flex-wrap:wrap;gap:5px;margin:7px 0}
+.chip{padding:2px 9px;border-radius:8px;font-size:10px;font-weight:600}
+.cd{background:rgba(255,107,0,.15);color:var(--sf2)}
+.cs{background:rgba(46,204,113,.12);color:var(--a2)}
+.cb{background:rgba(200,75,49,.12);color:var(--pl)}
+.mbio{font-size:12px;color:var(--t2);line-height:1.55;margin:6px 0}
+.mwhy{font-size:11px;color:var(--a2);margin-bottom:10px;display:flex;align-items:flex-start;gap:4px}
+.macts{display:flex;gap:7px}
+.bconn{flex:1;padding:8px;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer;background:linear-gradient(90deg,var(--sf),var(--pr));color:#fff;border:none;display:flex;align-items:center;justify-content:center;gap:5px;transition:opacity .2s}
+.bconn:hover{opacity:.85}
+.bmsg{flex:1;padding:8px;border-radius:8px;font-size:12px;font-weight:600;cursor:pointer;background:transparent;color:var(--t2);border:1px solid var(--bd);display:flex;align-items:center;justify-content:center;gap:5px;transition:all .2s}
+.bmsg:hover{background:var(--bg3);color:var(--tx)}
+/* ── MAP ── */
+#map-view{width:100%;height:calc(100vh - 260px);border-radius:12px;border:1px solid var(--bd)}
+.leaflet-popup-content-wrapper{background:var(--card)!important;color:var(--tx)!important;border:1px solid var(--bd)!important;border-radius:10px!important}
+.leaflet-popup-tip{background:var(--card)!important}
+/* ── EMPTY / SKEL ── */
+.empty{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:3rem 1rem;color:var(--t3);text-align:center;gap:10px}
+.empty i{font-size:48px;opacity:.2}
+.skel-c{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:1.1rem;margin-bottom:.9rem}
+.sk{background:var(--bg3);border-radius:5px;animation:shim 1.5s infinite}
+@keyframes shim{0%,100%{opacity:.5}50%{opacity:1}}
+/* ── EXPLORE ── */
+.exp-page{padding:1.5rem}
+.exp-hdr{margin-bottom:1.2rem}
+.exp-hdr h2{font-size:1.2rem;font-weight:800;margin-bottom:.3rem}
+.exp-hdr p{font-size:13px;color:var(--t2)}
+.exp-filters{display:flex;gap:.5rem;margin-bottom:1.2rem;flex-wrap:wrap;align-items:center}
+.filt{background:var(--bg3);border:1px solid var(--bd);border-radius:9px;color:var(--tx);padding:8px 11px;font-size:12px;outline:none;cursor:pointer}
+.filt option{background:var(--bg3)}
+.srch{background:var(--bg3);border:1px solid var(--bd);border-radius:9px;color:var(--tx);padding:8px 11px;font-size:12px;outline:none;width:190px}
+.srch:focus{border-color:var(--pr)}
+.ecnt{font-size:12px;color:var(--t3);margin-left:auto}
+.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:.8rem}
+.pcard{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:1rem;transition:all .2s;cursor:pointer}
+.pcard:hover{transform:translateY(-2px);border-color:rgba(200,75,49,.4)}
+.ptop{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+.pname{font-weight:700;font-size:13px}
+.prat{font-size:11px;font-weight:700;color:var(--ac)}
+.pcity{font-size:11px;color:var(--t3);margin-bottom:7px}
+.pchips{display:flex;flex-wrap:wrap;gap:4px}
+.pchip{padding:2px 7px;border-radius:6px;font-size:10px;font-weight:600;background:rgba(255,107,0,.12);color:var(--sf2)}
+.pfee{font-size:11px;color:var(--a2);margin-top:5px;font-weight:600}
+/* ── CHAT ── */
+.cwrap{display:flex;height:calc(100vh - 64px)}
+.csidebar{width:250px;border-right:1px solid var(--bd);background:var(--bg2);display:flex;flex-direction:column;flex-shrink:0}
+.csh{padding:1rem;border-bottom:1px solid var(--bd);font-size:.9rem;font-weight:700;display:flex;align-items:center;justify-content:space-between}
+.clist{flex:1;overflow-y:auto;padding:.4rem}
+.citem{display:flex;align-items:center;gap:9px;padding:9px 10px;border-radius:10px;cursor:pointer;transition:all .2s;margin-bottom:2px}
+.citem:hover,.citem.on{background:var(--bg3)}
+.citem.on{border-left:3px solid var(--pr)}
+.cav{width:36px;height:36px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;color:#fff;flex-shrink:0}
+.cn2{font-size:12px;font-weight:600}
+.cl2{font-size:11px;color:var(--t3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:130px}
+.cbdg{margin-left:auto;width:18px;height:18px;border-radius:50%;background:var(--pr);color:#fff;font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.new-conv-btn{margin:.5rem;padding:8px;border-radius:9px;border:1px dashed var(--bd);background:transparent;color:var(--t3);font-size:12px;cursor:pointer;transition:all .2s;display:flex;align-items:center;justify-content:center;gap:5px}
+.new-conv-btn:hover{color:var(--sf);border-color:var(--sf)}
+.cmain{flex:1;display:flex;flex-direction:column;min-width:0}
+.ctop{padding:.7rem 1.5rem;border-bottom:1px solid var(--bd);background:var(--bg2);display:flex;align-items:center;gap:10px}
+.cava2{width:36px;height:36px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;color:#fff;flex-shrink:0}
+.cmeta h3{font-size:13px;font-weight:700}
+.cmeta p{font-size:11px;color:var(--a2)}
+.odot{width:8px;height:8px;border-radius:50%;background:var(--a2);margin-left:auto;animation:pls 2s infinite}
+@keyframes pls{0%,100%{opacity:1}50%{opacity:.4}}
+.cmsgs{flex:1;overflow-y:auto;padding:1.2rem 1.5rem;display:flex;flex-direction:column;gap:10px}
+.msg{max-width:76%}
+.msg.u{align-self:flex-end}
+.msg.a{align-self:flex-start}
+.bbl{padding:10px 14px;border-radius:14px;font-size:13px;line-height:1.6}
+.msg.u .bbl{background:linear-gradient(135deg,var(--sf),var(--pr));color:#fff;border-radius:14px 14px 4px 14px}
+.msg.a .bbl{background:var(--card);border:1px solid var(--bd);color:var(--tx);border-radius:14px 14px 14px 4px}
+.mmeta{font-size:10px;color:var(--t3);margin-top:3px;padding:0 3px}
+.msg.u .mmeta{text-align:right}
+.ragsm{display:inline-flex;align-items:center;gap:3px;font-size:9px;color:var(--a2);margin-top:4px}
+.qrow{padding:.5rem 1.5rem;display:flex;gap:5px;flex-wrap:wrap;border-bottom:1px solid var(--bd);background:var(--bg2)}
+.qch{padding:5px 11px;border-radius:16px;border:1px solid var(--bd);background:transparent;color:var(--t2);font-size:11px;font-weight:500;cursor:pointer;transition:all .2s;white-space:nowrap}
+.qch:hover{border-color:var(--pr);color:var(--tx)}
+.cbar{padding:.7rem 1.5rem;border-top:1px solid var(--bd);background:var(--bg2);display:flex;gap:8px;align-items:flex-end}
+.cinp{flex:1;background:var(--bg3);border:1px solid var(--bd);border-radius:12px;padding:10px 14px;color:var(--tx);font-size:13px;resize:none;min-height:40px;max-height:120px;outline:none;font-family:inherit;line-height:1.5}
+.cinp:focus{border-color:var(--pr)}
+.sbtn{width:40px;height:40px;border-radius:10px;background:linear-gradient(135deg,var(--sf),var(--pr));border:none;color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:opacity .2s}
+.sbtn:hover{opacity:.85}
+.sbtn:disabled{opacity:.45;cursor:not-allowed}
+.td{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--t2);margin:0 2px;animation:bl 1.2s infinite}
+.td:nth-child(2){animation-delay:.2s}.td:nth-child(3){animation-delay:.4s}
+@keyframes bl{0%,80%,100%{opacity:.25}40%{opacity:1}}
+/* ── QUIZ ── */
+.qwrap{max-width:640px;margin:0 auto;padding:2rem 1.5rem}
+.qhdr{text-align:center;margin-bottom:1.5rem}
+.qhdr h2{font-size:1.5rem;font-weight:800;margin-bottom:.4rem}
+.qhdr p{color:var(--t2);font-size:.9rem}
+.pwrap{background:var(--bg3);border-radius:10px;height:6px;margin:1.2rem 0}
+.pbar{height:6px;background:linear-gradient(90deg,var(--sf),var(--pr));border-radius:10px;transition:width .4s}
+.qstep{display:none}.qstep.on{display:block}
+.qnum{font-size:11px;color:var(--t3);font-weight:600;text-transform:uppercase;letter-spacing:.5px;margin-bottom:.4rem}
+.qtxt{font-size:1rem;font-weight:700;margin-bottom:1.1rem;line-height:1.4}
+.qopts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.qopt{padding:12px 14px;border-radius:11px;border:1.5px solid var(--bd);background:var(--card);cursor:pointer;transition:all .2s;font-size:12px;font-weight:500;color:var(--t2);text-align:left;display:flex;align-items:center;gap:9px}
+.qopt:hover{border-color:var(--pr);color:var(--tx);background:rgba(200,75,49,.08)}
+.qopt.pk{border-color:var(--pr);background:rgba(200,75,49,.15);color:var(--pl)}
+.qico{font-size:1.3rem;flex-shrink:0}
+.qnav{display:flex;justify-content:space-between;margin-top:1.2rem;align-items:center}
+.bqn{padding:9px 20px;border-radius:10px;font-size:13px;font-weight:700;cursor:pointer;border:none;transition:all .2s}
+.bprev{background:var(--bg3);color:var(--t2)}.bprev:hover{color:var(--tx)}
+.bnxt{background:linear-gradient(90deg,var(--sf),var(--pr));color:#fff}
+.bnxt:disabled{opacity:.4;cursor:not-allowed}
+/* ── PROFILE PAGE ── */
+.prof-page{padding:1.5rem;max-width:900px;margin:0 auto}
+.prof-card{display:flex;align-items:center;gap:1.5rem;margin-bottom:2rem;padding:1.5rem;background:var(--card);border:1px solid var(--bd);border-radius:16px;position:relative}
+.prof-ava{width:70px;height:70px;border-radius:16px;display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:800;color:#fff;flex-shrink:0;cursor:pointer;position:relative}
+.prof-ava-edit{position:absolute;bottom:-4px;right:-4px;width:20px;height:20px;border-radius:50%;background:var(--pr);border:2px solid var(--bg2);display:flex;align-items:center;justify-content:center;font-size:9px;color:#fff}
+.prof-name{font-size:1.2rem;font-weight:800}
+.prof-sub{font-size:12px;color:var(--t3);margin-top:3px}
+.prof-edit-btn{margin-left:auto;padding:7px 14px;border-radius:9px;border:1px solid var(--bd);background:transparent;color:var(--t2);font-size:12px;cursor:pointer;transition:all .2s}
+.prof-edit-btn:hover{background:var(--bg3);color:var(--tx)}
+.prof-sections{display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-bottom:1.5rem}
+.prof-sec{background:var(--card);border:1px solid var(--bd);border-radius:13px;padding:1rem}
+.psec-title{font-size:11px;font-weight:700;color:var(--t3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:.8rem;display:flex;align-items:center;gap:6px}
+.psec-title i{color:var(--sf)}
+.trip-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:.8rem}
+.trip-card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:1rem;transition:all .2s}
+.trip-card:hover{transform:translateY(-2px);border-color:rgba(200,75,49,.4)}
+.tdest{font-weight:700;font-size:13px;margin-bottom:4px}
+.tdates{font-size:11px;color:var(--t3)}
+.tdesc{font-size:12px;color:var(--t2);margin-top:6px;line-height:1.5}
+.tstatus{font-size:10px;font-weight:600;margin-top:8px;padding:3px 9px;border-radius:7px;display:inline-block}
+.st-o{background:rgba(0,212,170,.12);color:var(--a2)}
+.st-m{background:rgba(200,75,49,.12);color:var(--pl)}
+.add-trip{background:transparent;border:2px dashed var(--bd);border-radius:12px;min-height:120px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;color:var(--t3);cursor:pointer;transition:all .2s;padding:1rem}
+.add-trip:hover{border-color:var(--pr);color:var(--pl);background:rgba(200,75,49,.05)}
+/* ── CONNECTIONS ── */
+.conn-list{display:flex;flex-direction:column;gap:.7rem}
+.conn-card{display:flex;align-items:center;gap:12px;padding:.9rem;background:var(--card);border:1px solid var(--bd);border-radius:12px}
+.conn-ava{width:40px;height:40px;border-radius:11px;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:800;color:#fff;flex-shrink:0}
+.conn-name{font-weight:600;font-size:13px}
+.conn-loc{font-size:11px;color:var(--t3)}
+.conn-actions{margin-left:auto;display:flex;gap:6px}
+.conn-btn{padding:6px 12px;border-radius:8px;font-size:11px;font-weight:600;cursor:pointer;border:none;transition:all .2s}
+.cb-acc{background:var(--a2);color:#000}
+.cb-dec{background:transparent;border:1px solid var(--bd);color:var(--t2)}
+.cb-msg{background:var(--pr);color:#fff}
+/* ── EDIT MODAL ── */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:500;display:flex;align-items:center;justify-content:center;padding:1rem}
+.modal-box{background:var(--bg2);border:1px solid var(--bd);border-radius:16px;padding:1.8rem;width:100%;max-width:460px;max-height:85vh;overflow-y:auto}
+.modal-title{font-size:1rem;font-weight:700;margin-bottom:1.2rem;display:flex;align-items:center;justify-content:space-between}
+.modal-close{background:transparent;border:none;color:var(--t3);font-size:18px;cursor:pointer;line-height:1}
+.modal-close:hover{color:var(--tx)}
+/* ── ADD TRIP MODAL ── */
+#add-trip-modal .modal-box{max-width:500px}
+/* ── TOAST ── */
+.toast{position:fixed;bottom:1.5rem;right:1.5rem;background:var(--card);border:1px solid var(--a2);color:var(--tx);padding:11px 16px;border-radius:11px;font-size:13px;z-index:9999;display:flex;align-items:center;gap:8px;box-shadow:0 8px 30px rgba(0,0,0,.5);animation:su .3s ease}
+@keyframes su{from{transform:translateY(16px);opacity:0}to{transform:translateY(0);opacity:1}}
+/* ── RESPONSIVE ── */
+@media(max-width:740px){
+  .split{grid-template-columns:1fr}.pane-l{border-right:none;border-bottom:1px solid var(--bd)}
+  .hero h1{font-size:2rem}.csidebar{display:none}
+  .qopts{grid-template-columns:1fr}.prof-sections{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<div class="tbar"></div>
+
+<!-- ═══════════════════════════════════════
+     AUTH OVERLAY
+═══════════════════════════════════════ -->
+<div id="auth-overlay">
+  <div class="auth-box">
+    <div class="auth-logo"><div class="auth-logo-icon">🇮🇳</div><span>Yatra</span>Match</div>
+    <p class="auth-sub">India's AI-powered travel buddy finder • 325 destinations</p>
+    <div class="auth-tabs">
+      <button class="auth-tab on" onclick="authTab('login')">Login</button>
+      <button class="auth-tab" onclick="authTab('register')">Register</button>
+    </div>
+    <!-- LOGIN -->
+    <div id="login-form">
+      <div class="afield"><label>Email / Phone</label><input class="ainp" id="l-email" placeholder="aapka@email.com" type="text"/><div class="aerr" id="l-email-err">Valid email ya phone number daalo</div></div>
+      <div class="afield"><label>Password</label><input class="ainp" id="l-pass" placeholder="••••••••" type="password"/><div class="aerr" id="l-pass-err">Password 6+ characters ka hona chahiye</div></div>
+      <button class="abtn" onclick="doLogin()"><i class="ti ti-login"></i> Login Karo</button>
+      <div class="adivider">ya</div>
+      <button class="demo-btn" onclick="demoLogin()">👤 Demo account se try karo</button>
+    </div>
+    <!-- REGISTER -->
+    <div id="register-form" class="hidden">
+      <div class="dr">
+        <div class="afield"><label>Pehla Naam</label><input class="ainp" id="r-fname" placeholder="Rahul"/></div>
+        <div class="afield"><label>Aakhri Naam</label><input class="ainp" id="r-lname" placeholder="Sharma"/></div>
+      </div>
+      <div class="afield"><label>Email</label><input class="ainp" id="r-email" placeholder="aapka@email.com" type="email"/><div class="aerr" id="r-email-err">Yeh email already registered hai</div></div>
+      <div class="afield"><label>Phone Number</label><input class="ainp" id="r-phone" placeholder="+91 9876543210" type="tel"/></div>
+      <div class="afield"><label>Password</label><input class="ainp" id="r-pass" placeholder="••••••••" type="password"/></div>
+      <div class="afield"><label>Aap Kahan Se Ho?</label><input class="ainp" id="r-city" placeholder="Mumbai, Delhi, Bangalore..."/></div>
+      <button class="abtn" onclick="doRegister()"><i class="ti ti-user-plus"></i> Account Banao</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════
+     ONBOARDING OVERLAY
+═══════════════════════════════════════ -->
+<div id="onboard-overlay" class="hidden">
+  <div class="ob-box">
+    <div class="ob-prog">
+      <div class="ob-dot on" id="od0"></div><div class="ob-dot" id="od1"></div>
+      <div class="ob-dot" id="od2"></div><div class="ob-dot" id="od3"></div>
+    </div>
+    <!-- Step 1 -->
+    <div class="ob-step on" id="obs0">
+      <div class="ob-title">🙏 Swagat hai! Travel style batao</div>
+      <div class="ob-sub">Yeh information tumhare matches improve karega. Sab optional hai.</div>
+      <div class="fg"><label class="flbl">Tumhara Travel Interest</label>
+        <div class="tags" id="ob-styles">
+          <span class="tag" onclick="tog(this,'ob_s')">🏛 Historical</span><span class="tag" onclick="tog(this,'ob_s')">🙏 Religious</span>
+          <span class="tag" onclick="tog(this,'ob_s')">🏖 Beach</span><span class="tag" onclick="tog(this,'ob_s')">🦁 Wildlife</span>
+          <span class="tag" onclick="tog(this,'ob_s')">🏔 Adventure</span><span class="tag" onclick="tog(this,'ob_s')">🍛 Food</span>
+          <span class="tag" onclick="tog(this,'ob_s')">📸 Photography</span><span class="tag" onclick="tog(this,'ob_s')">🌿 Nature</span>
+          <span class="tag" onclick="tog(this,'ob_s')">🎭 Culture</span><span class="tag" onclick="tog(this,'ob_s')">🧘 Wellness</span>
+        </div>
+      </div>
+      <div class="fg"><label class="flbl">Travel Vibe</label>
+        <div class="tags">
+          <span class="tag" onclick="tog(this,'ob_v')">🐢 Slow travel</span><span class="tag" onclick="tog(this,'ob_v')">⚡ Fast-paced</span>
+          <span class="tag" onclick="tog(this,'ob_v')">📅 Well-planned</span><span class="tag" onclick="tog(this,'ob_v')">🎲 Spontaneous</span>
+          <span class="tag" onclick="tog(this,'ob_v')">👨‍👩‍👧 Family</span><span class="tag" onclick="tog(this,'ob_v')">🧑‍🤝‍🧑 Group</span>
+        </div>
+      </div>
+      <button class="abtn" onclick="obNext(1)">Aage <i class="ti ti-arrow-right"></i></button>
+    </div>
+    <!-- Step 2 -->
+    <div class="ob-step" id="obs1">
+      <div class="ob-title">💰 Budget aur Travel Experience</div>
+      <div class="ob-sub">Yeh tumhare budget-compatible matches dhundhne mein help karega.</div>
+      <div class="fg"><label class="flbl">Daily Budget (INR)</label>
+        <div class="sll"><span>₹500 budget</span><span>₹10,000 premium</span></div>
+        <input type="range" min="500" max="10000" value="2000" id="ob-budget" step="100" oninput="document.getElementById('ob-bv').textContent='₹'+Number(this.value).toLocaleString('en-IN')+'/day'"/>
+        <div class="sv" id="ob-bv">₹2,000/day</div>
+      </div>
+      <div class="fg"><label class="flbl">Kitne Desh/States Ghume Ho?</label>
+        <select class="fsel" id="ob-exp">
+          <option value="beginner">Beginner — abhi shuru kar raha hoon</option>
+          <option value="intermediate">Intermediate — thoda experience hai</option>
+          <option value="experienced">Experienced — kaafi ghum chuka hoon</option>
+          <option value="expert">Expert — yatra mera passion hai!</option>
+        </select>
+      </div>
+      <div class="fg"><label class="flbl">Languages</label><input class="ainp" id="ob-langs" placeholder="Hindi, English, Bengali..." style="background:var(--bg3);border:1px solid var(--bd);border-radius:9px;color:var(--tx);padding:10px 13px;font-size:13px;outline:none;width:100%"/></div>
+      <div style="display:flex;gap:8px;margin-top:.5rem">
+        <button class="bqn bprev" onclick="obNext(0)" style="flex:1">← Wapas</button>
+        <button class="abtn" onclick="obNext(2)" style="flex:2;margin:0">Aage <i class="ti ti-arrow-right"></i></button>
+      </div>
+    </div>
+    <!-- Step 3 -->
+    <div class="ob-step" id="obs2">
+      <div class="ob-title">✈ Pehli Trip Plan Karo</div>
+      <div class="ob-sub">Apni pehli trip add karo — buddy dhundna aur asaan ho jaayega!</div>
+      <div class="fg"><label class="flbl">Destination</label><input class="ainp" id="ob-dest" placeholder="Goa, Rajasthan, Ladakh..." style="background:var(--bg3);border:1px solid var(--bd);border-radius:9px;color:var(--tx);padding:10px 13px;font-size:13px;outline:none;width:100%"/></div>
+      <div class="fg"><div class="dr">
+        <div><label class="flbl">Start Date</label><input class="ainp" id="ob-from" type="date" style="background:var(--bg3);border:1px solid var(--bd);border-radius:9px;color:var(--tx);padding:10px 13px;font-size:13px;outline:none;width:100%"/></div>
+        <div><label class="flbl">End Date</label><input class="ainp" id="ob-to" type="date" style="background:var(--bg3);border:1px solid var(--bd);border-radius:9px;color:var(--tx);padding:10px 13px;font-size:13px;outline:none;width:100%"/></div>
+      </div></div>
+      <div class="fg"><label class="flbl">Trip ke baare mein kuch batao</label><textarea class="ainp" id="ob-tdesc" rows="3" placeholder="Kya dekhna chahte ho, kaisa buddy chahiye..." style="background:var(--bg3);border:1px solid var(--bd);border-radius:9px;color:var(--tx);padding:10px 13px;font-size:13px;outline:none;width:100%;resize:vertical;line-height:1.5"></textarea></div>
+      <div style="display:flex;gap:8px;margin-top:.5rem">
+        <button class="bqn bprev" onclick="obNext(1)" style="flex:1">← Wapas</button>
+        <button class="abtn" onclick="obNext(3)" style="flex:2;margin:0">Aage <i class="ti ti-arrow-right"></i></button>
+      </div>
+    </div>
+    <!-- Step 4 -->
+    <div class="ob-step" id="obs3">
+      <div class="ob-title">📸 Profile Complete Karo</div>
+      <div class="ob-sub">Ek chhota bio aur apni profile ready ho jaayegi!</div>
+      <div class="fg"><label class="flbl">Bio (apne aap ke baare mein)</label><textarea class="ainp" id="ob-bio" rows="3" placeholder="Main Rahul hoon, Delhi se. Mujhe historical places aur street food bahut pasand hai..." style="background:var(--bg3);border:1px solid var(--bd);border-radius:9px;color:var(--tx);padding:10px 13px;font-size:13px;outline:none;width:100%;resize:vertical;line-height:1.5"></textarea></div>
+      <div class="fg"><label class="flbl">Social / Contact (optional)</label><input class="ainp" id="ob-social" placeholder="Instagram, WhatsApp number ya email" style="background:var(--bg3);border:1px solid var(--bd);border-radius:9px;color:var(--tx);padding:10px 13px;font-size:13px;outline:none;width:100%"/></div>
+      <div style="display:flex;gap:8px;margin-top:.5rem">
+        <button class="bqn bprev" onclick="obNext(2)" style="flex:1">← Wapas</button>
+        <button class="abtn" onclick="finishOnboard()" style="flex:2;margin:0"><i class="ti ti-rocket"></i> YatraMatch Shuru Karo!</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════
+     MAIN APP
+═══════════════════════════════════════ -->
+<div id="main-app" class="hidden">
+<nav>
+  <div class="logo"><div class="logo-icon">🇮🇳</div><em>Yatra</em>Match</div>
+  <div class="ntabs">
+    <button class="ntab on" onclick="go('find')"><i class="ti ti-users"></i> Find</button>
+    <button class="ntab" onclick="go('explore')"><i class="ti ti-map-2"></i> Explore</button>
+    <button class="ntab" onclick="go('chat')"><i class="ti ti-message"></i> Chat</button>
+    <button class="ntab" onclick="go('quiz')"><i class="ti ti-checklist"></i> Quiz</button>
+    <button class="ntab" onclick="go('profile')"><i class="ti ti-user"></i> Profile</button>
+  </div>
+  <div class="nav-user">
+    <div class="nav-avatar" id="nav-avatar" onclick="go('profile')">?</div>
+    <div class="nav-name" id="nav-name">...</div>
+    <button class="logout-btn" onclick="doLogout()">Logout</button>
+  </div>
+</nav>
+
+<!-- FIND -->
+<div id="page-find" class="page show">
+  <div class="hero">
+    <div class="om">🪷</div>
+    <div class="badge">🇮🇳 325 Indian places in RAG • AI-powered matchmaking</div>
+    <h1>Find your perfect<br><em>Yatra Saathi</em></h1>
+    <p>AI se milein compatible Indian travel buddy se — real traveler data ke saath, Goa se Ladakh tak!</p>
+    <div class="hero-btns">
+      <button class="bp" onclick="document.getElementById('ff').scrollIntoView({behavior:'smooth'})"><i class="ti ti-search"></i> Buddy Dhundo</button>
+      <button class="bo" onclick="go('quiz')"><i class="ti ti-checklist"></i> Quiz Lo Pehle</button>
+    </div>
+  </div>
+  <div class="zones">
+    <span class="zpill on" onclick="setZone(this,'')">🗺 All India</span>
+    <span class="zpill" onclick="setZone(this,'Northern')">☀️ North</span>
+    <span class="zpill" onclick="setZone(this,'Southern')">🌴 South</span>
+    <span class="zpill" onclick="setZone(this,'Western')">🏖 West</span>
+    <span class="zpill" onclick="setZone(this,'Eastern')">🌿 East</span>
+    <span class="zpill" onclick="setZone(this,'Central')">🏰 Central</span>
+    <span class="zpill" onclick="setZone(this,'North Eastern')">🏔 NE</span>
+  </div>
+  <div class="stats">
+    <div><div class="snum" id="stat-users">8,542</div><div class="slbl">Registered travelers</div></div>
+    <div><div class="snum">325</div><div class="slbl">Indian places</div></div>
+    <div><div class="snum">33</div><div class="slbl">States covered</div></div>
+    <div><div class="snum" id="stat-matches">2,134</div><div class="slbl">Matches made</div></div>
+  </div>
+  <div class="split" id="ff">
+    <div class="pane pane-l">
+      <div class="stitle"><i class="ti ti-adjustments-horizontal"></i> Preferences</div>
+      <div class="fg"><label class="flbl">Destination</label><input class="finp" id="i-dest" placeholder="Goa, Rajasthan, Ladakh, Kerala..."/></div>
+      <div class="fg"><label class="flbl">Zone</label>
+        <select class="fsel" id="i-zone"><option value="">Koi bhi zone</option><option>Northern</option><option>Southern</option><option>Western</option><option>Eastern</option><option>Central</option><option>North Eastern</option></select>
+      </div>
+      <div class="fg"><label class="flbl">Travel Dates</label><div class="dr"><input class="finp" id="i-from" type="date"/><input class="finp" id="i-to" type="date"/></div></div>
+      <div class="fg"><label class="flbl">Travel Interest</label>
+        <div class="tags">
+          <span class="tag" onclick="tog(this,'fs')">🏛 Historical</span><span class="tag" onclick="tog(this,'fs')">🙏 Religious</span>
+          <span class="tag" onclick="tog(this,'fs')">🏖 Beach</span><span class="tag" onclick="tog(this,'fs')">🦁 Wildlife</span>
+          <span class="tag" onclick="tog(this,'fs')">🏔 Adventure</span><span class="tag" onclick="tog(this,'fs')">🍛 Food</span>
+          <span class="tag" onclick="tog(this,'fs')">📸 Photography</span><span class="tag" onclick="tog(this,'fs')">🌿 Nature</span>
+          <span class="tag" onclick="tog(this,'fs')">🎭 Culture</span><span class="tag" onclick="tog(this,'fs')">🧘 Wellness</span>
+        </div>
+      </div>
+      <div class="fg"><label class="flbl">Travel Vibe</label>
+        <div class="tags">
+          <span class="tag" onclick="tog(this,'fv')">🐢 Slow</span><span class="tag" onclick="tog(this,'fv')">⚡ Fast-paced</span>
+          <span class="tag" onclick="tog(this,'fv')">📅 Planned</span><span class="tag" onclick="tog(this,'fv')">🎲 Spontaneous</span>
+          <span class="tag" onclick="tog(this,'fv')">👨‍👩‍👧 Family</span><span class="tag" onclick="tog(this,'fv')">🧑‍🤝‍🧑 Group</span>
+        </div>
+      </div>
+      <div class="fg"><label class="flbl">Daily Budget (INR)</label>
+        <div class="sll"><span>₹500</span><span>₹10,000</span></div>
+        <input type="range" min="500" max="10000" value="2000" id="i-bud" step="100" oninput="document.getElementById('bv').textContent='₹'+Number(this.value).toLocaleString('en-IN')+'/day'"/>
+        <div class="sv" id="bv">₹2,000/day</div>
+      </div>
+      <div class="fg"><label class="flbl">Additional Info</label><textarea class="ftxt" id="i-bio" placeholder="Extra info for better matches..."></textarea></div>
+      <button class="bfind" id="fbtn" onclick="findMatches()"><i class="ti ti-sparkles"></i> Yatra Saathi Dhundo</button>
+    </div>
+    <div class="pane pane-r">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem">
+        <div style="font-size:.9rem;font-weight:700;display:flex;align-items:center;gap:7px"><i class="ti ti-heart" style="color:var(--pr)"></i> Matches</div>
+        <div id="rcnt" style="font-size:11px;color:var(--t3);background:var(--bg3);padding:3px 10px;border-radius:10px;border:1px solid var(--bd)">Preferences bharo →</div>
+      </div>
+      <div class="rtabs hidden" id="rtabs">
+        <button class="rtab on" onclick="swv('list')"><i class="ti ti-list"></i> List</button>
+        <button class="rtab" onclick="swv('map')"><i class="ti ti-map"></i> Map</button>
+      </div>
+      <div id="vl"><div class="empty"><i class="ti ti-map-search"></i><h3 style="font-size:14px;color:var(--t2)">Abhi koi match nahi</h3><p style="font-size:13px;max-width:220px;line-height:1.6">Preferences bharo aur dhundo!</p></div></div>
+      <div id="vm" class="hidden"><div id="map-view"></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- EXPLORE -->
+<div id="page-explore" class="page">
+  <div class="exp-page">
+    <div class="exp-hdr"><h2>🗺 Explore India</h2><p>325 places across 33 states — filter karo aur kisi bhi jagah ke baare mein AI se seedha poocho</p></div>
+    <div class="exp-filters">
+      <input class="srch" id="es" placeholder="🔍 Jagah ya city..." oninput="fp()"/>
+      <select class="filt" id="est" onchange="fp()"><option value="">All States</option></select>
+      <select class="filt" id="ety" onchange="fp()"><option value="">All Types</option></select>
+      <select class="filt" id="ebt" onchange="fp()"><option value="">Any Time</option><option>Morning</option><option>Afternoon</option><option>Evening</option><option>All</option></select>
+      <div class="ecnt" id="ec">Loading...</div>
+    </div>
+    <div class="pgrid" id="pg"></div>
+  </div>
+</div>
+
+<!-- CHAT -->
+<div id="page-chat" class="page">
+  <div class="cwrap">
+    <div class="csidebar">
+      <div class="csh">💬 Messages
+        <button class="new-conv-btn" style="width:auto;padding:4px 8px;margin:0;border-radius:7px;font-size:11px" onclick="newConv()"><i class="ti ti-plus"></i></button>
+      </div>
+      <div class="clist" id="clist"></div>
+      <button class="new-conv-btn" onclick="newConv()"><i class="ti ti-robot"></i> New AI Chat</button>
+    </div>
+    <div class="cmain">
+      <div class="ctop"><div class="cava2" id="cava">AI</div><div class="cmeta"><h3 id="cname">YatraAI</h3><p id="cstat">325 places • RAG</p></div><div class="odot"></div></div>
+      <div class="qrow" id="qrow">
+        <button class="qch" onclick="qs(this.textContent)">🏔 Ladakh plan karo</button>
+        <button class="qch" onclick="qs(this.textContent)">🌴 Goa budget ₹1500/day</button>
+        <button class="qch" onclick="qs(this.textContent)">🙏 Char Dham Yatra</button>
+        <button class="qch" onclick="qs(this.textContent)">🦁 Wildlife sanctuaries</button>
+        <button class="qch" onclick="qs(this.textContent)">🎒 Solo travel tips India</button>
+      </div>
+      <div class="cmsgs" id="cmsgs"></div>
+      <div class="cbar">
+        <textarea class="cinp" id="cinp" placeholder="Destination, itinerary, budget kuch bhi poocho..." rows="1"
+          onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sc()}"
+          oninput="this.style.height='auto';this.style.height=Math.min(this.scrollHeight,120)+'px'"></textarea>
+        <button class="sbtn" id="sbtn" onclick="sc()"><i class="ti ti-send"></i></button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- QUIZ -->
+<div id="page-quiz" class="page">
+  <div class="qwrap">
+    <div class="qhdr">
+      <div class="badge" style="margin-bottom:.8rem">🎯 Travel Personality Quiz</div>
+      <h2>Kaisa traveler hai tu?</h2>
+      <p>10 sawaal — apni Indian travel personality discover karo</p>
+    </div>
+    <div class="pwrap"><div class="pbar" id="qprog" style="width:10%"></div></div>
+    <div id="qbody"></div>
+  </div>
+</div>
+
+<!-- PROFILE -->
+<div id="page-profile" class="page">
+  <div class="prof-page">
+    <div class="prof-card">
+      <div class="prof-ava" id="prof-ava" onclick="openEditModal()">
+        <span id="prof-ava-txt">?</span>
+        <div class="prof-ava-edit"><i class="ti ti-pencil" style="font-size:8px"></i></div>
+      </div>
+      <div>
+        <div class="prof-name" id="prof-name">...</div>
+        <div class="prof-sub" id="prof-sub">...</div>
+        <div class="tags" id="prof-tags" style="margin-top:8px"></div>
+      </div>
+      <button class="prof-edit-btn" onclick="openEditModal()"><i class="ti ti-pencil"></i> Edit Profile</button>
+    </div>
+    <div class="prof-sections">
+      <div class="prof-sec">
+        <div class="psec-title"><i class="ti ti-info-circle"></i> About Me</div>
+        <div id="prof-bio" style="font-size:13px;color:var(--t2);line-height:1.6">—</div>
+        <div style="margin-top:.8rem;font-size:12px;color:var(--t3)" id="prof-langs"></div>
+        <div style="margin-top:.5rem;font-size:12px;color:var(--a2)" id="prof-social"></div>
+      </div>
+      <div class="prof-sec">
+        <div class="psec-title"><i class="ti ti-users"></i> Travel Connections</div>
+        <div class="conn-list" id="prof-conns"><div style="color:var(--t3);font-size:12px">Abhi koi connection nahi. Buddy dhundo!</div></div>
+      </div>
+    </div>
+    <div class="stitle" style="margin-bottom:1rem"><i class="ti ti-luggage" style="color:var(--sf)"></i> Meri Trips</div>
+    <div class="trip-cards" id="prof-trips"></div>
+  </div>
+</div>
+</div><!-- end main-app -->
+
+<!-- EDIT PROFILE MODAL -->
+<div id="edit-modal" class="modal-overlay hidden">
+  <div class="modal-box">
+    <div class="modal-title">✏️ Profile Edit Karo <button class="modal-close" onclick="closeModal('edit-modal')">✕</button></div>
+    <div class="fg"><label class="flbl">Naam</label><div class="dr"><input class="finp" id="ep-fname" placeholder="Pehla naam"/><input class="finp" id="ep-lname" placeholder="Aakhri naam"/></div></div>
+    <div class="fg"><label class="flbl">City</label><input class="finp" id="ep-city" placeholder="Mumbai, Delhi..."/></div>
+    <div class="fg"><label class="flbl">Bio</label><textarea class="ftxt" id="ep-bio" placeholder="Apne baare mein batao..."></textarea></div>
+    <div class="fg"><label class="flbl">Languages</label><input class="finp" id="ep-langs" placeholder="Hindi, English, Bengali..."/></div>
+    <div class="fg"><label class="flbl">Social / Contact</label><input class="finp" id="ep-social" placeholder="Instagram ya WhatsApp..."/></div>
+    <div class="fg"><label class="flbl">Travel Experience</label>
+      <select class="fsel" id="ep-exp"><option value="beginner">Beginner</option><option value="intermediate">Intermediate</option><option value="experienced">Experienced</option><option value="expert">Expert</option></select>
+    </div>
+    <div class="fg"><label class="flbl">Daily Budget (INR)</label>
+      <input type="range" min="500" max="10000" value="2000" id="ep-budget" step="100" oninput="document.getElementById('ep-bv').textContent='₹'+Number(this.value).toLocaleString('en-IN')+'/day'"/>
+      <div class="sv" id="ep-bv">₹2,000/day</div>
+    </div>
+    <div class="fg"><label class="flbl">Travel Interests</label>
+      <div class="tags" id="ep-tags">
+        <span class="tag" onclick="tog(this,'ep_s')">🏛 Historical</span><span class="tag" onclick="tog(this,'ep_s')">🙏 Religious</span>
+        <span class="tag" onclick="tog(this,'ep_s')">🏖 Beach</span><span class="tag" onclick="tog(this,'ep_s')">🦁 Wildlife</span>
+        <span class="tag" onclick="tog(this,'ep_s')">🏔 Adventure</span><span class="tag" onclick="tog(this,'ep_s')">🍛 Food</span>
+        <span class="tag" onclick="tog(this,'ep_s')">📸 Photography</span><span class="tag" onclick="tog(this,'ep_s')">🌿 Nature</span>
+        <span class="tag" onclick="tog(this,'ep_s')">🎭 Culture</span><span class="tag" onclick="tog(this,'ep_s')">🧘 Wellness</span>
+      </div>
+    </div>
+    <button class="abtn" onclick="saveProfile()"><i class="ti ti-check"></i> Save Karo</button>
+  </div>
+</div>
+
+<!-- ADD TRIP MODAL -->
+<div id="add-trip-modal" class="modal-overlay hidden">
+  <div class="modal-box">
+    <div class="modal-title">✈ Nayi Trip Add Karo <button class="modal-close" onclick="closeModal('add-trip-modal')">✕</button></div>
+    <div class="fg"><label class="flbl">Destination</label><input class="finp" id="at-dest" placeholder="Goa, Manali, Varanasi..."/></div>
+    <div class="fg"><div class="dr"><div><label class="flbl">Start Date</label><input class="finp" id="at-from" type="date"/></div><div><label class="flbl">End Date</label><input class="finp" id="at-to" type="date"/></div></div></div>
+    <div class="fg"><label class="flbl">Trip Description</label><textarea class="ftxt" id="at-desc" placeholder="Kya dekhna chahte ho, kaisa buddy chahiye..."></textarea></div>
+    <div class="fg"><label class="flbl">Status</label>
+      <select class="fsel" id="at-status"><option value="open">Open for buddies</option><option value="matched">Buddy mil gaya!</option><option value="completed">Completed</option></select>
+    </div>
+    <button class="abtn" onclick="saveTrip()"><i class="ti ti-plus"></i> Trip Add Karo</button>
+  </div>
+</div>
+
+<script>
+// ════════════════════════════════════════════════
+//  EMBEDDED DATA (will be injected by Python)
+// ════════════════════════════════════════════════
+const INDIA_KB={"Andaman and Nicobar Islands": {"zone": "Southern", "cities": ["Havelock Island", "Baratang Island", "Neil Island", "Port Blair"], "types": ["Beach", "Natural Feature", "Landmark"], "top": ["Radhanagar Beach in Havelock Island (Beach, Rs0, 4.8 stars, best:Morning)", "Cellular Jail in Port Blair (Landmark, Rs30, 4.7 stars, best:Afternoon)", "Bharatpur Beach in Neil Island (Beach, Rs0, 4.5 stars, best:Morning)", "Limestone Caves in Baratang Island (Natural Feature, Rs250, 4.4 stars, best:Morning)"]}, "Andhra Pradesh": {"zone": "Southern", "cities": ["Amravati", "Puttaparthi", "Kurnool", "Guntur", "Vijayawada", "Visakhapatnam", "Vizianagaram", "Anantapur"], "types": ["Hill", "Fort", "Spiritual Center", "Beach", "Museum", "Cave", "War Memorial", "Bird Sanctuary", "Zoo", "Temple"], "top": ["Kanaka Durga Temple in Vijayawada (Temple, Rs0, 4.7 stars, best:All)", "Mallikarjuna Swamy Temple in Srisailam (Temple, Rs0, 4.7 stars, best:All)", "Amaravathi Temple in Amravati (Temple, Rs0, 4.7 stars, best:All)", "Prasanthi Nilayam in Puttaparthi (Spiritual Center, Rs0, 4.7 stars, best:All)", "Simhachalam Temple in Vizianagaram (Temple, Rs0, 4.7 stars, best:All)", "Lepakshi in Anantapur (Site, Rs0, 4.6 stars, best:All)"]}, "Arunachal Pradesh": {"zone": "North Eastern", "cities": ["Tawang"], "types": ["Monastery"], "top": ["Tawang Monastery in Tawang (Monastery, Rs0, 4.7 stars, best:Morning)"]}, "Assam": {"zone": "North Eastern", "cities": ["Hajo", "Guwahati", "Kaziranga", "Sivasagar", "Majuli", "Manas"], "types": ["Island", "Wildlife Sanctuary", "National Park", "Temple", "River Island"], "top": ["Sivasagar Sivadol in Sivasagar (Temple, Rs0, 4.7 stars, best:All)", "Majuli Island in Majuli (River Island, Rs0, 4.7 stars, best:Morning)", "Kamakhya Temple in Guwahati (Temple, Rs0, 4.6 stars, best:All)", "Manas National Park in Manas (National Park, Rs500, 4.6 stars, best:Morning)", "Kaziranga National Park in Kaziranga (National Park, Rs650, 4.5 stars, best:Morning)", "Hayagriva Madhava Temple in Hajo (Temple, Rs0, 4.5 stars, best:All)"]}, "Bihar": {"zone": "Eastern", "cities": ["Bodh Gaya", "Patna"], "types": ["Temple", "Gurudwara", "Zoo", "Park"], "top": ["Mahabodhi Temple in Bodh Gaya (Temple, Rs0, 4.7 stars, best:All)", "Takhat Shri Harimandir Ji Patna Sahib in Patna (Gurudwara, Rs0, 4.7 stars, best:All)", "Budhha Smriti Park in Patna (Park, Rs10, 4.4 stars, best:All)", "Sanjay Gandhi Biological Park in Patna (Zoo, Rs30, 4.3 stars, best:All)"]}, "Chhattisgarh": {"zone": "Central", "cities": ["Bastar"], "types": ["Waterfall"], "top": ["Chitrakote Falls in Bastar (Waterfall, Rs0, 4.6 stars, best:Morning)"]}, "Daman and Diu": {"zone": "Western", "cities": ["Diu"], "types": ["Cave", "Fort"], "top": ["Diu Fort in Diu (Fort, Rs0, 4.6 stars, best:Afternoon)", "Naida Caves in Diu (Cave, Rs0, 4.5 stars, best:Afternoon)"]}, "Delhi": {"zone": "Northern", "cities": ["New Delhi", "Delhi"], "types": ["Mosque", "Fort", "Market", "Gurudwara", "Museum", "Tomb", "Theme Park", "Observatory", "Park", "War Memorial"], "top": ["Gurudwara Bangla Sahib in New Delhi (Gurudwara, Rs0, 4.8 stars, best:All)", "India Gate in Delhi (War Memorial, Rs0, 4.6 stars, best:Evening)", "Akshardham Temple in Delhi (Temple, Rs60, 4.6 stars, best:Afternoon)", "Sunder Nursery in Delhi (Park, Rs0, 4.6 stars, best:Afternoon)", "Humayun's Tomb in Delhi (Tomb, Rs30, 4.5 stars, best:Afternoon)", "Lotus Temple in Delhi (Temple, Rs0, 4.5 stars, best:Evening)"]}, "Goa": {"zone": "Southern", "cities": ["Goa"], "types": ["Church", "Fort", "Beach", "Bird Sanctuary", "Waterfall"], "top": ["Dudhsagar Falls in Goa (Waterfall, Rs500, 4.6 stars, best:Afternoon)", "Arambol Beach in Goa (Beach, Rs0, 4.6 stars, best:Evening)", "Palolem Beach in Goa (Beach, Rs0, 4.6 stars, best:Evening)", "Basilica of Bom Jesus in Goa (Church, Rs0, 4.5 stars, best:Afternoon)", "Se Cathedral in Goa (Church, Rs0, 4.5 stars, best:Afternoon)", "Baga Beach in Goa (Beach, Rs0, 4.5 stars, best:Evening)"]}, "Gujarat": {"zone": "Western", "cities": ["Somnath", "Rann of Kutch", "Gandhinagar", "Junagadh", "Ahmedabad", "Kevadia", "Dwarka", "Bhuj"], "types": ["Market", "Lake", "Museum", "Science", "National Park", "Cultural", "Temple", "Monument", "Urban Development Project", "Historical"], "top": ["Rann Utsav in Rann of Kutch (Cultural, Rs7500, 4.9 stars, best:Evening)", "Somnath Temple in Somnath (Temple, Rs0, 4.8 stars, best:Morning)", "Dwarkadhish Temple in Dwarka (Temple, Rs0, 4.7 stars, best:Evening)", "Sabarmati Ashram in Ahmedabad (Historical, Rs0, 4.6 stars, best:Morning)", "White Desert in Bhuj (Site, Rs0, 4.6 stars, best:Evening)", "Statue of Unity in Kevadia (Monument, Rs350, 4.6 stars, best:All)"]}, "Haryana": {"zone": "Northern", "cities": ["Gurugram"], "types": ["Commercial Complex", "Entertainment", "Mall"], "top": ["DLF CyberHub in Gurugram (Commercial Complex, Rs0, 4.7 stars, best:Afternoon)", "Ambience Mall in Gurugram (Mall, Rs0, 4.6 stars, best:Afternoon)", "Kingdom of Dreams in Gurugram (Entertainment, Rs1100, 4.4 stars, best:Afternoon)"]}, "Himachal Pradesh": {"zone": "Northern", "cities": ["Shoja", "Kufri", "Bir Billing", "Shimla", "Chamba", "Kangra", "Palampur", "Dalhousie"], "types": ["Fort", "Lake", "Gurudwara", "Scenic Point", "Valley", "National Park", "Adventure Sport", "Trekking", "Monastery", "Viewpoint"], "top": ["Key Monastery in Spiti Valley (Monastery, Rs0, 4.8 stars, best:Morning)", "Paragliding Site in Bir Billing (Adventure Sport, Rs2500, 4.8 stars, best:All)", "Triund Trek in McLeod Ganj (Trekking, Rs0, 4.8 stars, best:Morning)", "The Ridge in Shimla (Scenic Point, Rs0, 4.7 stars, best:Morning)", "Dalai Lama Temple in dalhousie (Temple, Rs0, 4.7 stars, best:All)", "Barot Valley in Barot (Valley, Rs0, 4.7 stars, best:Morning)"]}, "Jammu and Kashmir": {"zone": "Northern", "cities": ["Udhampur", "Pahalgam", "Srinagar", "Jammu", "Kishtwar", "Anantnag"], "types": ["Hill", "Lake", "Valley", "National Park", "Temple"], "top": ["Vaishno Devi in Jammu (Temple, Rs0, 4.7 stars, best:All)", "Dal Lake in Srinagar (Lake, Rs0, 4.6 stars, best:Morning)", "Betaab Valley in Pahalgam (Valley, Rs100, 4.6 stars, best:All)", "Amarnath Cave in Anantnag (Temple, Rs0, 4.5 stars, best:All)", "Kishtwar National Park in Kishtwar (National Park, Rs100, 4.3 stars, best:All)", "Patnitop Height in Udhampur (Hill, Rs0, 4.1 stars, best:All)"]}, "Jharkhand": {"zone": "Eastern", "cities": ["Deoghar", "Ranchi"], "types": ["Temple"], "top": ["Baba Baidyanath Temple in Deoghar (Temple, Rs0, 4.7 stars, best:All)", "Pahari Mandir in Ranchi (Temple, Rs0, 4.6 stars, best:All)"]}, "Karnataka": {"zone": "Southern", "cities": ["Bandipur", "Murudeshwar", "Bengaluru", "Hampi", "Gokarna", "Bijapur", "Shivamogga", "Mysore"], "types": ["Site", "Mall", "Beach", "Cave", "Mountain Peak", "Government Building", "Park", "National Park", "Amusement Park", "Temple"], "top": ["Hampi Archaeological Ruins in Hampi (Site, Rs0, 4.7 stars, best:All)", "Murudeshwar Temple in Murudeshwar (Temple, Rs0, 4.7 stars, best:All)", "Halebidu Hoysaleswara Temple in Halebidu (Temple, Rs15, 4.7 stars, best:All)", "Vidhana Soudha in Bangalore (Government Building, Rs0, 4.6 stars, best:Morning)", "ISKCON Temple Bangalore in Bangalore (Temple, Rs0, 4.6 stars, best:Evening)", "Mysore Palace in Mysore (Palace, Rs50, 4.6 stars, best:All)"]}, "Kerala": {"zone": "Southern", "cities": ["Thiruvananthapuram", "Munnar", "Kovalam", "Nelliyampathy", "Kumarakom", "Varkala", "Kozhikode", "Bekal"], "types": ["Fort", "Mall", "Beach", "Scenic Area", "National Park", "Cultural", "Temple", "Bird Sanctuary", "Viewpoint", "Wildlife Sanctuary"], "top": ["Padmanabhaswamy Temple in Thiruvananthapuram (Temple, Rs0, 4.7 stars, best:All)", "Varkala Beach in Varkala (Beach, Rs0, 4.6 stars, best:All)", "Wonderla Amusement Park in Kochi (Amusement Park, Rs750, 4.6 stars, best:All)", "LuLu International Shopping Mall in Kochi (Mall, Rs0, 4.6 stars, best:All)", "Alappuzha Beach in Alappuzha (Beach, Rs0, 4.5 stars, best:All)", "Wayanad Wildlife Sanctuary in Wayanad (Wildlife Sanctuary, Rs300, 4.5 stars, best:All)"]}, "Ladakh": {"zone": "Northern", "cities": ["Dras", "Hemis", "Kargil", "Nubra Valley", "Leh", "Diskit"], "types": ["Hill", "Lake", "Valley", "War Memorial", "National Park", "Gravity Hill", "Monastery"], "top": ["Pangong Tso in Leh (Lake, Rs20, 4.9 stars, best:Morning)", "Kargil War Memorial in Kargil (War Memorial, Rs0, 4.8 stars, best:All)", "Dras War Memorial in Dras (War Memorial, Rs0, 4.8 stars, best:All)", "Thiksey Monastery in Leh (Monastery, Rs20, 4.7 stars, best:All)", "Diskit Monastery in Diskit (Monastery, Rs20, 4.7 stars, best:Morning)", "Thiksey Monastery in Leh (Monastery, Rs30, 4.7 stars, best:All)"]}, "Madhya Pradesh": {"zone": "Central", "cities": ["Mandu", "Khajuraho", "Jabalpur", "Bandhavgarh", "Kanha", "Ujjain", "Bhopal", "Indore"], "types": ["Fort", "Temples", "Prehistoric Site", "Museum", "Wildlife Sanctuary", "Monument", "National Park", "Temple", "Palace", "Site"], "top": ["Mahakaleshwar Jyotirlinga in Ujjain (Temple, Rs0, 4.8 stars, best:All)", "Orchha Fort in Orchha (Fort, Rs10, 4.8 stars, best:Afternoon)", "Khajuraho Group of Monuments in Khajuraho (Temples, Rs40, 4.7 stars, best:Afternoon)", "Sanchi Stupa in Bhopal (Monument, Rs30, 4.7 stars, best:Afternoon)", "Madhya Pradesh Tribal Museum in Bhopal (Museum, Rs10, 4.7 stars, best:All)", "Bee Falls in Pachmarhi (Waterfall, Rs15, 4.6 stars, best:Morning)"]}, "Maharashtra": {"zone": "Western", "cities": ["Tarkarli", "Matheran", "Ajanta", "Satara"], "types": ["Beach", "Cave", "Viewpoint", "Valley"], "top": ["Ellora Caves in Ajanta (Cave, Rs30, 4.7 stars, best:Afternoon)", "Tarkarli Beach in Tarkarli (Beach, Rs0, 4.6 stars, best:Evening)", "Kaas Plateau in Satara (Valley, Rs300, 4.4 stars, best:Afternoon)", "Echo Point in Matheran (Viewpoint, Rs0, 4.4 stars, best:Morning)"]}, "Maharastra": {"zone": "Western", "cities": ["Pune", "Nagpur", "Kolhapur", "Mumbai", "Nashik", "Aurangabad", "Lonavala", "Ratnagiri"], "types": ["Fort", "Promenade", "Beach", "Museum", "Cave", "Monument", "National Park", "Religious Shrine", "Temple", "Vineyard"], "top": ["Siddhivinayak Temple in Mumbai (Temple, Rs0, 4.8 stars, best:All)", "Mahalakshmi Temple in Kolhapur (Temple, Rs0, 4.8 stars, best:All)", "Mahalaxmi Temple in Mumbai (Temple, Rs0, 4.7 stars, best:All)", "Sai Baba Temple in Shirdi (Temple, Rs0, 4.7 stars, best:All)", "Ganapatipule Temple in Ratnagiri (Temple, Rs0, 4.7 stars, best:All)", "Gateway of India in Mumbai (Monument, Rs0, 4.6 stars, best:All)"]}, "Meghalaya": {"zone": "North Eastern", "cities": ["Cherrapunji"], "types": ["Natural Feature"], "top": ["Living Root Bridge in Cherrapunji (Natural Feature, Rs0, 4.6 stars, best:Morning)"]}, "Nagaland": {"zone": "North Eastern", "cities": ["Dzükou Valley"], "types": ["Valley"], "top": ["Dzükou Valley in Dzükou Valley (Valley, Rs0, 4.7 stars, best:Afternoon)"]}, "Odisha": {"zone": "Eastern", "cities": ["Kendujhar", "Konark", "Cuttack", "Berhampur", "Puri", "Chilika", "Keonjhar", "Balasore"], "types": ["Fort", "Lake", "Beach", "Zoo", "Temple", "Dam", "Waterfall"], "top": ["Jagannath Temple in Puri (Temple, Rs0, 4.7 stars, best:All)", "Sun Temple in Konark (Temple, Rs40, 4.7 stars, best:All)", "Lingaraj Temple in Bhubaneswar (Temple, Rs0, 4.6 stars, best:All)", "Tara Tarini Temple in Berhampur (Temple, Rs0, 4.6 stars, best:All)", "Khandadhar Waterfall in Rourkela (Waterfall, Rs0, 4.5 stars, best:All)", "Barabati Fort in Cuttack (Fort, Rs0, 4.5 stars, best:All)"]}, "Puducherry": {"zone": "Southern", "cities": ["Puducherry", "Auroville"], "types": ["Beach", "Township"], "top": ["Promenade Beach in Puducherry (Beach, Rs0, 4.5 stars, best:Morning)", "Paradise Beach in Puducherry (Beach, Rs200, 4.5 stars, best:Morning)", "Auroville in Auroville (Township, Rs0, 4.1 stars, best:All)"]}, "Punjab": {"zone": "Northern", "cities": ["Amritsar", "Chandigarh"], "types": ["Border Crossing", "Memorial", "Sculpture Garden", "Religious Site"], "top": ["Golden Temple (Harmandir Sahib) in Amritsar (Religious Site, Rs0, 4.9 stars, best:All)", "Jallianwala Bagh in Amritsar (Memorial, Rs0, 4.8 stars, best:Afternoon)", "Wagah Border in Amritsar (Border Crossing, Rs0, 4.8 stars, best:Evening)", "Rock Garden in Chandigarh (Sculpture Garden, Rs30, 4.5 stars, best:All)"]}, "Rajasthan": {"zone": "Northern", "cities": ["Jaisalmer", "Chittorgarh", "Mount Abu", "Ajmer", "Bikaner", "Pushkar", "Jaipur", "Sawai Madhopur"], "types": ["Fort", "Lake", "Museum", "Temple", "Wildlife Sanctuary", "Palace", "Shrine"], "top": ["Ranthambore National Park in Sawai Madhopur (Wildlife Sanctuary, Rs500, 4.6 stars, best:All)", "Ajmer Sharif Dargah in Ajmer (Shrine, Rs0, 4.6 stars, best:All)", "Mehrangarh Fort in Jodhpur (Fort, Rs100, 4.6 stars, best:All)", "Chittorgarh Fort in Chittorgarh (Fort, Rs40, 4.6 stars, best:All)", "Dilwara Temples in Mount Abu (Temple, Rs0, 4.6 stars, best:All)", "Amber Fort in Jaipur (Fort, Rs100, 4.6 stars, best:All)"]}, "Sikkim": {"zone": "Eastern", "cities": ["Gangtok", "Namchi", "Ravangla", "Pelling"], "types": ["Hill", "Religious Complex", "Lake", "Park", "Monastery", "Temple"], "top": ["Buddha Park in Ravangla (Park, Rs50, 4.8 stars, best:All)", "Char Dham in Namchi (Religious Complex, Rs50, 4.7 stars, best:All)", "Baba Harbhajan Singh Temple in Gangtok (Temple, Rs0, 4.7 stars, best:All)", "Pemayangtse Monastery in Pelling (Monastery, Rs20, 4.6 stars, best:Morning)", "Rumtek Monastery in Gangtok (Monastery, Rs10, 4.6 stars, best:Morning)", "Tsomgo Lake in Gangtok (Lake, Rs0, 4.5 stars, best:Morning)"]}, "Tamil Nadu": {"zone": "Southern", "cities": ["Rameswaram", "Kanyakumari", "Mahabalipuram", "Chennai", "Yercaud", "Chidambaram", "Ooty", "Coimbatore"], "types": ["Beach", "Temple", "Memorial", "Lake"], "top": ["Brihadeeswarar Temple in Thanjavur (Temple, Rs0, 4.8 stars, best:All)", "Meenakshi Amman Temple in Madurai (Temple, Rs0, 4.7 stars, best:All)", "Marudamalai Temple in Coimbatore (Temple, Rs0, 4.7 stars, best:All)", "Nataraja Temple in Chidambaram (Temple, Rs0, 4.7 stars, best:All)", "Ramanathaswamy Temple in Rameswaram (Temple, Rs0, 4.7 stars, best:All)", "Ramanathaswamy Temple in Rameswaram (Temple, Rs0, 4.6 stars, best:All)"]}, "Telangana": {"zone": "Southern", "cities": ["Hyderabad"], "types": ["Tombs", "Fort", "Lake", "Mall", "Museum", "Landmark", "Park", "Film Studio", "Zoo", "Temple"], "top": ["Birla Mandir in Hyderabad (Temple, Rs0, 4.7 stars, best:All)", "Charminar in Hyderabad (Landmark, Rs25, 4.5 stars, best:Morning)", "Inorbit Mall Cyberabad in Hyderabad (Mall, Rs0, 4.5 stars, best:All)", "Golconda Fort in Hyderabad (Fort, Rs30, 4.4 stars, best:Morning)", "Ramoji Film City in Hyderabad (Film Studio, Rs1150, 4.4 stars, best:All)", "Salar Jung Museum in Hyderabad (Museum, Rs20, 4.4 stars, best:All)"]}, "Tripura": {"zone": "North Eastern", "cities": ["Agartala", "Dumboor", "Unakoti"], "types": ["Rock Carvings", "Palace", "Lake"], "top": ["Ujjayanta Palace in Agartala (Palace, Rs10, 4.5 stars, best:All)", "Dumboor Lake in Dumboor (Lake, Rs0, 4.5 stars, best:Morning)", "Unakoti Rock Carvings in Unakoti (Rock Carvings, Rs20, 4.5 stars, best:Morning)"]}, "Uttar Pradesh": {"zone": "Central", "cities": ["Vrindavan", "Jhansi", "Aligarh", "Porbandar", "Sarnath", "Agra", "Noida", "Ayodhya"], "types": ["Fort", "Religious Site", "Mall", "Race Track", "Monument", "Confluence", "Bird Sanctuary", "Zoo", "Temple", "Village"], "top": ["Ram Janmabhoomi in Ayodhya (Religious Site, Rs0, 4.8 stars, best:All)", "Banke Bihari Temple in Vrindavan (Temple, Rs0, 4.8 stars, best:All)", "Augarnath Temple in Meerut (Temple, Rs0, 4.8 stars, best:All)", "Prem Mandir in Vrindavan (Temple, Rs0, 4.8 stars, best:Evening)", "Kirti Mandir in Porbandar (Memorial, Rs0, 4.8 stars, best:Morning)", "Barsana Mandir in Mathura (Temple, Rs0, 4.8 stars, best:Morning)"]}, "Uttarakhand": {"zone": "Northern", "cities": ["Joshimath", "Badrinath", "Almora", "Mussoorie", "Rishikesh", "Dehradun", "Auli", "Uttarkashi"], "types": ["Lake", "Cave", "Wildlife Sanctuary", "Ghat", "National Park", "Temple", "Ski Resort", "Orchard", "Suspension Bridge", "Waterfall"], "top": ["Badrinath Temple in Badrinath (Temple, Rs0, 4.8 stars, best:All)", "Gangotri Temple in Uttarkashi (Temple, Rs0, 4.8 stars, best:All)", "Tungnath Temple in Chopta (Temple, Rs0, 4.8 stars, best:All)", "Kedarnath in Kedarnath (Temple, Rs0, 4.8 stars, best:All)", "Valley of Flowers in Joshimath (National Park, Rs150, 4.7 stars, best:Morning)", "Har Ki Pauri in Haridwar (Ghat, Rs0, 4.5 stars, best:All)"]}, "West Bengal": {"zone": "Eastern", "cities": ["Darjeeling", "Cooch Behar", "Kolkata", "Digha", "Siliguri", "Murshidabad", "Hooghly", "Jalpaiguri"], "types": ["Hill", "Site", "Beach", "Museum", "Wildlife Sanctuary", "Science", "National Park", "Zoo", "Temple", "Sunrise Point"], "top": ["Dakshineswar Kali Temple in Kolkata (Temple, Rs0, 4.7 stars, best:Morning)", "Belur Math in Kolkata (Site, Rs0, 4.7 stars, best:Morning)", "Kankalitala Temple in Bolpur (Temple, Rs0, 4.7 stars, best:All)", "Victoria Memorial in Kolkata (Museum, Rs30, 4.6 stars, best:Morning)", "Howrah Bridge in Kolkata (Bridge, Rs0, 4.6 stars, best:Anytime)", "Indian Museum in Kolkata (Museum, Rs50, 4.6 stars, best:Morning)"]}};
+const ALL_PLACES=[{"name": "India Gate", "city": "Delhi", "state": "Delhi", "zone": "Northern", "type": "War Memorial", "rating": "4.6", "fee": "0", "best_time": "Evening", "significance": "Historical", "hours": "0.5"}, {"name": "Humayun's Tomb", "city": "Delhi", "state": "Delhi", "zone": "Northern", "type": "Tomb", "rating": "4.5", "fee": "30", "best_time": "Afternoon", "significance": "Historical", "hours": "2.0"}, {"name": "Akshardham Temple", "city": "Delhi", "state": "Delhi", "zone": "Northern", "type": "Temple", "rating": "4.6", "fee": "60", "best_time": "Afternoon", "significance": "Religious", "hours": "5.0"}, {"name": "Waste to Wonder Park", "city": "Delhi", "state": "Delhi", "zone": "Northern", "type": "Theme Park", "rating": "4.1", "fee": "50", "best_time": "Evening", "significance": "Environmental", "hours": "2.0"}, {"name": "Jantar Mantar", "city": "Delhi", "state": "Delhi", "zone": "Northern", "type": "Observatory", "rating": "4.2", "fee": "15", "best_time": "Morning", "significance": "Scientific", "hours": "2.0"}, {"name": "Chandni Chowk", "city": "Delhi", "state": "Delhi", "zone": "Northern", "type": "Market", "rating": "4.2", "fee": "0", "best_time": "Afternoon", "significance": "Market", "hours": "3.0"}, {"name": "Lotus Temple", "city": "Delhi", "state": "Delhi", "zone": "Northern", "type": "Temple", "rating": "4.5", "fee": "0", "best_time": "Evening", "significance": "Religious", "hours": "1.0"}, {"name": "Red Fort", "city": "Delhi", "state": "Delhi", "zone": "Northern", "type": "Fort", "rating": "4.5", "fee": "35", "best_time": "Afternoon", "significance": "Historical", "hours": "2.0"}, {"name": "Agrasen ki Baoli", "city": "Delhi", "state": "Delhi", "zone": "Northern", "type": "Stepwell", "rating": "4.2", "fee": "0", "best_time": "Afternoon", "significance": "Historical", "hours": "1.0"}, {"name": "Sunder Nursery", "city": "Delhi", "state": "Delhi", "zone": "Northern", "type": "Park", "rating": "4.6", "fee": "0", "best_time": "Afternoon", "significance": "Botanical", "hours": "2.0"}, {"name": "Garden of Five Senses", "city": "Delhi", "state": "Delhi", "zone": "Northern", "type": "Park", "rating": "4.1", "fee": "35", "best_time": "Morning", "significance": "Botanical", "hours": "2.0"}, {"name": "Lodhi Garden", "city": "Delhi", "state": "Delhi", "zone": "Northern", "type": "Park", "rating": "4.5", "fee": "0", "best_time": "All", "significance": "Botanical", "hours": "1.0"}, {"name": "National Gallery of Modern Art", "city": "Delhi", "state": "Delhi", "zone": "Northern", "type": "Museum", "rating": "4.5", "fee": "20", "best_time": "All", "significance": "Artistic", "hours": "3.0"}, {"name": "National Zoological Park", "city": "Delhi", "state": "Delhi", "zone": "Northern", "type": "Zoo", "rating": "4.1", "fee": "80", "best_time": "All", "significance": "Environmental", "hours": "3.0"}, {"name": "Qutub Minar", "city": "Delhi", "state": "Delhi", "zone": "Northern", "type": "Monument", "rating": "4.5", "fee": "35", "best_time": "Afternoon", "significance": "Historical", "hours": "1.0"}, {"name": "National Science Centre", "city": "Delhi", "state": "Delhi", "zone": "Northern", "type": "Science", "rating": "4.4", "fee": "70", "best_time": "All", "significance": "Scientific", "hours": "5.0"}, {"name": "Marine Drive", "city": "Mumbai", "state": "Maharastra", "zone": "Western", "type": "Promenade", "rating": "4.5", "fee": "0", "best_time": "Evening", "significance": "Scenic", "hours": "2.0"}, {"name": "Gateway of India", "city": "Mumbai", "state": "Maharastra", "zone": "Western", "type": "Monument", "rating": "4.6", "fee": "0", "best_time": "All", "significance": "Historical", "hours": "1.0"}, {"name": "Chhatrapati Shivaji Maharaj Vastu Sangrahalaya", "city": "Mumbai", "state": "Maharastra", "zone": "Western", "type": "Museum", "rating": "4.6", "fee": "500", "best_time": "All", "significance": "Historical", "hours": "1.0"}, {"name": "Sanjay Gandhi National Park", "city": "Mumbai", "state": "Maharastra", "zone": "Western", "type": "National Park", "rating": "4.3", "fee": "50", "best_time": "All", "significance": "Wildlife", "hours": "3.0"}, {"name": "Siddhivinayak Temple", "city": "Mumbai", "state": "Maharastra", "zone": "Western", "type": "Temple", "rating": "4.8", "fee": "0", "best_time": "All", "significance": "Religious", "hours": "2.0"}, {"name": "Mahalaxmi Temple", "city": "Mumbai", "state": "Maharastra", "zone": "Western", "type": "Temple", "rating": "4.7", "fee": "0", "best_time": "All", "significance": "Religious", "hours": "1.0"}, {"name": "Haji Ali Dargah", "city": "Mumbai", "state": "Maharastra", "zone": "Western", "type": "Religious Shrine", "rating": "4.4", "fee": "0", "best_time": "All", "significance": "Religious", "hours": "2.0"}, {"name": "Chowpatty Beach", "city": "Mumbai", "state": "Maharastra", "zone": "Western", "type": "Beach", "rating": "4.3", "fee": "0", "best_time": "Evening", "significance": "Recreational", "hours": "2.0"}, {"name": "Essel World", "city": "Mumbai", "state": "Maharastra", "zone": "Western", "type": "Amusement Park", "rating": "4.3", "fee": "1149", "best_time": "All", "significance": "Recreational", "hours": "5.0"}, {"name": "Elephanta Caves", "city": "Mumbai", "state": "Maharastra", "zone": "Western", "type": "Monument", "rating": "4.3", "fee": "550", "best_time": "All", "significance": "Historical", "hours": "4.0"}, {"name": "Imagicaa", "city": "Lonavala", "state": "Maharastra", "zone": "Western", "type": "Amusement Park", "rating": "1.4", "fee": "1149", "best_time": "All", "significance": "Recreational", "hours": "5.0"}, {"name": "Bangalore Palace", "city": "Bangalore", "state": "Karnataka", "zone": "Southern", "type": "Palace", "rating": "4.2", "fee": "500", "best_time": "Morning", "significance": "Historical", "hours": "2.0"}, {"name": "Lalbagh Botanical Garden", "city": "Bangalore", "state": "Karnataka", "zone": "Southern", "type": "Botanical Garden", "rating": "4.4", "fee": "20", "best_time": "Evening", "significance": "Nature", "hours": "1.5"}, {"name": "Cubbon Park", "city": "Bangalore", "state": "Karnataka", "zone": "Southern", "type": "Park", "rating": "4.4", "fee": "0", "best_time": "Morning", "significance": "Nature", "hours": "1.0"}, {"name": "Vidhana Soudha", "city": "Bangalore", "state": "Karnataka", "zone": "Southern", "type": "Government Building", "rating": "4.6", "fee": "0", "best_time": "Morning", "significance": "Architectural", "hours": "0.5"}, {"name": "ISKCON Temple Bangalore", "city": "Bangalore", "state": "Karnataka", "zone": "Southern", "type": "Temple", "rating": "4.6", "fee": "0", "best_time": "Evening", "significance": "Religious", "hours": "1.0"}, {"name": "Charminar", "city": "Hyderabad", "state": "Telangana", "zone": "Southern", "type": "Landmark", "rating": "4.5", "fee": "25", "best_time": "Morning", "significance": "Historical", "hours": "1.0"}, {"name": "Golconda Fort", "city": "Hyderabad", "state": "Telangana", "zone": "Southern", "type": "Fort", "rating": "4.4", "fee": "30", "best_time": "Morning", "significance": "Historical", "hours": "2.0"}, {"name": "Hussain Sagar Lake", "city": "Hyderabad", "state": "Telangana", "zone": "Southern", "type": "Lake", "rating": "4.3", "fee": "0", "best_time": "Evening", "significance": "Scenic", "hours": "1.0"}, {"name": "Ramoji Film City", "city": "Hyderabad", "state": "Telangana", "zone": "Southern", "type": "Film Studio", "rating": "4.4", "fee": "1150", "best_time": "All", "significance": "Entertainment", "hours": "4.0"}, {"name": "Salar Jung Museum", "city": "Hyderabad", "state": "Telangana", "zone": "Southern", "type": "Museum", "rating": "4.4", "fee": "20", "best_time": "All", "significance": "Historical", "hours": "2.0"}, {"name": "Qutb Shahi Tombs", "city": "Hyderabad", "state": "Telangana", "zone": "Southern", "type": "Tombs", "rating": "4.4", "fee": "25", "best_time": "Morning", "significance": "Historical", "hours": "1.0"}, {"name": "Birla Mandir", "city": "Hyderabad", "state": "Telangana", "zone": "Southern", "type": "Temple", "rating": "4.7", "fee": "0", "best_time": "All", "significance": "Religious", "hours": "1.0"}, {"name": "Chowmahalla Palace", "city": "Hyderabad", "state": "Telangana", "zone": "Southern", "type": "Palace", "rating": "4.4", "fee": "80", "best_time": "Morning", "significance": "Historical", "hours": "1.5"}, {"name": "Nehru Zoological Park", "city": "Hyderabad", "state": "Telangana", "zone": "Southern", "type": "Zoo", "rating": "4.2", "fee": "50", "best_time": "Morning", "significance": "Wildlife", "hours": "3.0"}, {"name": "Lumbini Park", "city": "Hyderabad", "state": "Telangana", "zone": "Southern", "type": "Park", "rating": "4.1", "fee": "20", "best_time": "Evening", "significance": "Recreational", "hours": "1.0"}, {"name": "Victoria Memorial", "city": "Kolkata", "state": "West Bengal", "zone": "Eastern", "type": "Museum", "rating": "4.6", "fee": "30", "best_time": "Morning", "significance": "Historical", "hours": "1.5"}, {"name": "Howrah Bridge", "city": "Kolkata", "state": "West Bengal", "zone": "Eastern", "type": "Bridge", "rating": "4.6", "fee": "0", "best_time": "Anytime", "significance": "Architectural", "hours": "0.5"}, {"name": "Indian Museum", "city": "Kolkata", "state": "West Bengal", "zone": "Eastern", "type": "Museum", "rating": "4.6", "fee": "50", "best_time": "Morning", "significance": "Historical", "hours": "2.0"}, {"name": "Dakshineswar Kali Temple", "city": "Kolkata", "state": "West Bengal", "zone": "Eastern", "type": "Temple", "rating": "4.7", "fee": "0", "best_time": "Morning", "significance": "Religious", "hours": "1.0"}, {"name": "Kalighat Kali Temple", "city": "Kolkata", "state": "West Bengal", "zone": "Eastern", "type": "Temple", "rating": "4.4", "fee": "0", "best_time": "Morning", "significance": "Religious", "hours": "1.0"}, {"name": "Eden Gardens", "city": "Kolkata", "state": "West Bengal", "zone": "Eastern", "type": "Cricket Ground", "rating": "4.1", "fee": "2500", "best_time": "All", "significance": "Sports", "hours": "3.0"}, {"name": "Alipore Zoological Gardens", "city": "Kolkata", "state": "West Bengal", "zone": "Eastern", "type": "Zoo", "rating": "4.3", "fee": "25", "best_time": "Afternoon", "significance": "Wildlife", "hours": "2.0"}, {"name": "Science City Kolkata", "city": "Kolkata", "state": "West Bengal", "zone": "Eastern", "type": "Science", "rating": "4.4", "fee": "60", "best_time": "All", "significance": "Educational", "hours": "3.0"}, {"name": "Belur Math", "city": "Kolkata", "state": "West Bengal", "zone": "Eastern", "type": "Site", "rating": "4.7", "fee": "0", "best_time": "Morning", "significance": "Religious", "hours": "1.5"}, {"name": "Marble Palace", "city": "Kolkata", "state": "West Bengal", "zone": "Eastern", "type": "Palace", "rating": "4.4", "fee": "0", "best_time": "Afternoon", "significance": "Historical", "hours": "1.0"}, {"name": "Calangute Beach", "city": "Goa", "state": "Goa", "zone": "Southern", "type": "Beach", "rating": "4.4", "fee": "0", "best_time": "Evening", "significance": "Scenic", "hours": "2.0"}, {"name": "Basilica of Bom Jesus", "city": "Goa", "state": "Goa", "zone": "Southern", "type": "Church", "rating": "4.5", "fee": "0", "best_time": "Afternoon", "significance": "Historical", "hours": "1.0"}, {"name": "Fort Aguada", "city": "Goa", "state": "Goa", "zone": "Southern", "type": "Fort", "rating": "4.2", "fee": "0", "best_time": "Morning", "significance": "Historical", "hours": "1.5"}, {"name": "Dudhsagar Falls", "city": "Goa", "state": "Goa", "zone": "Southern", "type": "Waterfall", "rating": "4.6", "fee": "500", "best_time": "Afternoon", "significance": "Nature", "hours": "3.0"}, {"name": "Anjuna Beach", "city": "Goa", "state": "Goa", "zone": "Southern", "type": "Beach", "rating": "4.4", "fee": "0", "best_time": "Evening", "significance": "Scenic", "hours": "2.0"}, {"name": "Chapora Fort", "city": "Goa", "state": "Goa", "zone": "Southern", "type": "Fort", "rating": "4.2", "fee": "0", "best_time": "Evening", "significance": "Historical", "hours": "1.0"}, {"name": "Se Cathedral", "city": "Goa", "state": "Goa", "zone": "Southern", "type": "Church", "rating": "4.5", "fee": "0", "best_time": "Afternoon", "significance": "Historical", "hours": "1.0"}, {"name": "Baga Beach", "city": "Goa", "state": "Goa", "zone": "Southern", "type": "Beach", "rating": "4.5", "fee": "0", "best_time": "Evening", "significance": "Scenic", "hours": "2.0"}, {"name": "Arambol Beach", "city": "Goa", "state": "Goa", "zone": "Southern", "type": "Beach", "rating": "4.6", "fee": "0", "best_time": "Evening", "significance": "Scenic", "hours": "2.0"}, {"name": "Palolem Beach", "city": "Goa", "state": "Goa", "zone": "Southern", "type": "Beach", "rating": "4.6", "fee": "0", "best_time": "Evening", "significance": "Scenic", "hours": "2.0"}, {"name": "Colva Beach", "city": "Goa", "state": "Goa", "zone": "Southern", "type": "Beach", "rating": "4.3", "fee": "0", "best_time": "Evening", "significance": "Scenic", "hours": "2.0"}, {"name": "Miramar Beach", "city": "Goa", "state": "Goa", "zone": "Southern", "type": "Beach", "rating": "4.2", "fee": "0", "best_time": "Evening", "significance": "Scenic", "hours": "1.5"}, {"name": "Aguada Beach", "city": "Goa", "state": "Goa", "zone": "Southern", "type": "Beach", "rating": "4.5", "fee": "0", "best_time": "Evening", "significance": "Scenic", "hours": "2.0"}, {"name": "Dr. Salim Ali Bird Santuary", "city": "Goa", "state": "Goa", "zone": "Southern", "type": "Bird Sanctuary", "rating": "3.9", "fee": "10", "best_time": "Afternoon", "significance": "Wildlife", "hours": "2.0"}, {"name": "Sabarmati Ashram", "city": "Ahmedabad", "state": "Gujarat", "zone": "Western", "type": "Historical", "rating": "4.6", "fee": "0", "best_time": "Morning", "significance": "Historical", "hours": "1.5"}, {"name": "Dwarkadhish Temple", "city": "Dwarka", "state": "Gujarat", "zone": "Western", "type": "Temple", "rating": "4.7", "fee": "0", "best_time": "Evening", "significance": "Religious", "hours": "2.0"}, {"name": "Gir National Park", "city": "Junagadh", "state": "Gujarat", "zone": "Western", "type": "National Park", "rating": "4.5", "fee": "3500", "best_time": "Morning", "significance": "Wildlife", "hours": "3.0"}, {"name": "White Desert", "city": "Bhuj", "state": "Gujarat", "zone": "Western", "type": "Site", "rating": "4.6", "fee": "0", "best_time": "Evening", "significance": "Nature", "hours": "2.5"}, {"name": "Laxmi Vilas Palace", "city": "Vadodara", "state": "Gujarat", "zone": "Western", "type": "Palace", "rating": "4.4", "fee": "200", "best_time": "Afternoon", "significance": "Historical", "hours": "2.0"}, {"name": "Somnath Temple", "city": "Somnath", "state": "Gujarat", "zone": "Western", "type": "Temple", "rating": "4.8", "fee": "0", "best_time": "Morning", "significance": "Religious", "hours": "2.0"}, {"name": "Rann Utsav", "city": "Rann of Kutch", "state": "Gujarat", "zone": "Western", "type": "Cultural", "rating": "4.9", "fee": "7500", "best_time": "Evening", "significance": "Cultural", "hours": "3.0"}, {"name": "Statue of Unity", "city": "Kevadia", "state": "Gujarat", "zone": "Western", "type": "Monument", "rating": "4.6", "fee": "350", "best_time": "All", "significance": "Historical", "hours": "3.0"}, {"name": "Dandi Kutir", "city": "Gandhinagar", "state": "Gujarat", "zone": "Western", "type": "Museum", "rating": "4.5", "fee": "0", "best_time": "All", "significance": "Historical", "hours": "1.5"}, {"name": "Sabarmati Riverfront", "city": "Ahmedabad", "state": "Gujarat", "zone": "Western", "type": "Urban Development Project", "rating": "4.6", "fee": "0", "best_time": "Evening", "significance": "Recreational", "hours": "1.0"}, {"name": "Manek Chowk", "city": "Ahmedabad", "state": "Gujarat", "zone": "Western", "type": "Market", "rating": "4.4", "fee": "0", "best_time": "Night", "significance": "Food", "hours": "2.0"}, {"name": "Kankaria Lake", "city": "Ahmedabad", "state": "Gujarat", "zone": "Western", "type": "Lake", "rating": "4.5", "fee": "10", "best_time": "Afternoon", "significance": "Recreational", "hours": "3.0"}, {"name": "Science City", "city": "Ahmedabad", "state": "Gujarat", "zone": "Western", "type": "Science", "rating": "4.4", "fee": "500", "best_time": "All", "significance": "Educational", "hours": "7.0"}, {"name": "Hawa Mahal", "city": "Jaipur", "state": "Rajasthan", "zone": "Northern", "type": "Palace", "rating": "4.4", "fee": "50", "best_time": "Morning", "significance": "Architectural", "hours": "1.0"}, {"name": "City Palace", "city": "Udaipur", "state": "Rajasthan", "zone": "Northern", "type": "Palace", "rating": "4.4", "fee": "300", "best_time": "All", "significance": "Historical", "hours": "2.0"}, {"name": "Jaisalmer Fort", "city": "Jaisalmer", "state": "Rajasthan", "zone": "Northern", "type": "Fort", "rating": "4.4", "fee": "50", "best_time": "All", "significance": "Historical", "hours": "2.5"}, {"name": "Ranthambore National Park", "city": "Sawai Madhopur", "state": "Rajasthan", "zone": "Northern", "type": "Wildlife Sanctuary", "rating": "4.6", "fee": "500", "best_time": "All", "significance": "Wildlife", "hours": "3.0"}, {"name": "Pushkar Lake", "city": "Pushkar", "state": "Rajasthan", "zone": "Northern", "type": "Temple", "rating": "4.4", "fee": "0", "best_time": "All", "significance": "Religious", "hours": "1.5"}, {"name": "Ajmer Sharif Dargah", "city": "Ajmer", "state": "Rajasthan", "zone": "Northern", "type": "Shrine", "rating": "4.6", "fee": "0", "best_time": "All", "significance": "Religious", "hours": "1.0"}, {"name": "Mehrangarh Fort", "city": "Jodhpur", "state": "Rajasthan", "zone": "Northern", "type": "Fort", "rating": "4.6", "fee": "100", "best_time": "All", "significance": "Historical", "hours": "2.0"}, {"name": "Chittorgarh Fort", "city": "Chittorgarh", "state": "Rajasthan", "zone": "Northern", "type": "Fort", "rating": "4.6", "fee": "40", "best_time": "All", "significance": "Historical", "hours": "2.0"}, {"name": "Dilwara Temples", "city": "Mount Abu", "state": "Rajasthan", "zone": "Northern", "type": "Temple", "rating": "4.6", "fee": "0", "best_time": "All", "significance": "Religious", "hours": "1.0"}, {"name": "Junagarh Fort", "city": "Bikaner", "state": "Rajasthan", "zone": "Northern", "type": "Fort", "rating": "4.5", "fee": "50", "best_time": "All", "significance": "Historical", "hours": "2.0"}, {"name": "Amber Fort", "city": "Jaipur", "state": "Rajasthan", "zone": "Northern", "type": "Fort", "rating": "4.6", "fee": "100", "best_time": "All", "significance": "Historical", "hours": "2.0"}, {"name": "Jaigarh Fort", "city": "Jaipur", "state": "Rajasthan", "zone": "Northern", "type": "Fort", "rating": "4.5", "fee": "35", "best_time": "All", "significance": "Historical", "hours": "1.5"}, {"name": "Lake Pichola", "city": "Udaipur", "state": "Rajasthan", "zone": "Northern", "type": "Lake", "rating": "4.6", "fee": "0", "best_time": "All", "significance": "Nature", "hours": "1.0"}, {"name": "Golden Temple (Harmandir Sahib)", "city": "Amritsar", "state": "Punjab", "zone": "Northern", "type": "Religious Site", "rating": "4.9", "fee": "0", "best_time": "All", "significance": "Spiritual", "hours": "1.5"}, {"name": "Jallianwala Bagh", "city": "Amritsar", "state": "Punjab", "zone": "Northern", "type": "Memorial", "rating": "4.8", "fee": "0", "best_time": "Afternoon", "significance": "Historical", "hours": "1.0"}, {"name": "Wagah Border", "city": "Amritsar", "state": "Punjab", "zone": "Northern", "type": "Border Crossing", "rating": "4.8", "fee": "0", "best_time": "Evening", "significance": "Cultural", "hours": "2.0"}, {"name": "Rock Garden", "city": "Chandigarh", "state": "Punjab", "zone": "Northern", "type": "Sculpture Garden", "rating": "4.5", "fee": "30", "best_time": "All", "significance": "Artistic", "hours": "2.0"}, {"name": "Alappuzha Beach", "city": "Alappuzha", "state": "Kerala", "zone": "Southern", "type": "Beach", "rating": "4.5", "fee": "0", "best_time": "All", "significance": "Recreational", "hours": "1.5"}, {"name": "Munnar Tea Gardens", "city": "Munnar", "state": "Kerala", "zone": "Southern", "type": "Scenic Area", "rating": "4.3", "fee": "0", "best_time": "All", "significance": "Nature", "hours": "2.0"}, {"name": "Fort Kochi", "city": "Kochi", "state": "Kerala", "zone": "Southern", "type": "Site", "rating": "4.4", "fee": "0", "best_time": "All", "significance": "Historical", "hours": "1.0"}, {"name": "Padmanabhaswamy Temple", "city": "Thiruvananthapuram", "state": "Kerala", "zone": "Southern", "type": "Temple", "rating": "4.7", "fee": "0", "best_time": "All", "significance": "Religious", "hours": "1.0"}, {"name": "Kozhikode Beach", "city": "Kozhikode", "state": "Kerala", "zone": "Southern", "type": "Beach", "rating": "3.9", "fee": "0", "best_time": "All", "significance": "Recreational", "hours": "1.5"}, {"name": "Wayanad Wildlife Sanctuary", "city": "Wayanad", "state": "Kerala", "zone": "Southern", "type": "Wildlife Sanctuary", "rating": "4.5", "fee": "300", "best_time": "All", "significance": "Wildlife", "hours": "3.0"}, {"name": "Periyar National Park", "city": "Thekkady", "state": "Kerala", "zone": "Southern", "type": "National Park", "rating": "4.3", "fee": "50", "best_time": "All", "significance": "Wildlife", "hours": "3.0"}, {"name": "Kumarakom Bird Sanctuary", "city": "Kumarakom", "state": "Kerala", "zone": "Southern", "type": "Bird Sanctuary", "rating": "3.8", "fee": "50", "best_time": "All", "significance": "Wildlife", "hours": "2.0"}, {"name": "Varkala Beach", "city": "Varkala", "state": "Kerala", "zone": "Southern", "type": "Beach", "rating": "4.6", "fee": "0", "best_time": "All", "significance": "Recreational", "hours": "2.0"}, {"name": "Bekal Fort", "city": "Bekal", "state": "Kerala", "zone": "Southern", "type": "Fort", "rating": "4.5", "fee": "20", "best_time": "All", "significance": "Historical", "hours": "1.5"}, {"name": "Kovalam Beach", "city": "Kovalam", "state": "Kerala", "zone": "Southern", "type": "Beach", "rating": "4.4", "fee": "0", "best_time": "All", "significance": "Recreational", "hours": "2.0"}, {"name": "St. Angelo Fort", "city": "Kannur", "state": "Kerala", "zone": "Southern", "type": "Fort", "rating": "4.4", "fee": "20", "best_time": "All", "significance": "Historical", "hours": "1.0"}, {"name": "Seethargundu Viewpoint", "city": "Nelliyampathy", "state": "Kerala", "zone": "Southern", "type": "Viewpoint", "rating": "4.5", "fee": "0", "best_time": "Morning", "significance": "Nature", "hours": "1.0"}, {"name": "Kerala Folklore Museum", "city": "Kochi", "state": "Kerala", "zone": "Southern", "type": "Cultural", "rating": "4.4", "fee": "100", "best_time": "All", "significance": "Cultural", "hours": "1.5"}, {"name": "Wonderla Amusement Park", "city": "Kochi", "state": "Kerala", "zone": "Southern", "type": "Amusement Park", "rating": "4.6", "fee": "750", "best_time": "All", "significance": "Entertainment", "hours": "5.5"}, {"name": "Mysore Palace", "city": "Mysore", "state": "Karnataka", "zone": "Southern", "type": "Palace", "rating": "4.6", "fee": "50", "best_time": "All", "significance": "Historical", "hours": "2.0"}, {"name": "Hampi Archaeological Ruins", "city": "Hampi", "state": "Karnataka", "zone": "Southern", "type": "Site", "rating": "4.7", "fee": "0", "best_time": "All", "significance": "Historical", "hours": "3.0"}, {"name": "Abbey Falls", "city": "Coorg", "state": "Karnataka", "zone": "Southern", "type": "Waterfall", "rating": "4.1", "fee": "0", "best_time": "Morning", "significance": "Nature", "hours": "1.0"}, {"name": "Om Beach", "city": "Gokarna", "state": "Karnataka", "zone": "Southern", "type": "Beach", "rating": "4.5", "fee": "0", "best_time": "All", "significance": "Nature", "hours": "2.0"}, {"name": "Mullayanagiri", "city": "Chikmagalur", "state": "Karnataka", "zone": "Southern", "type": "Mountain Peak", "rating": "4.5", "fee": "0", "best_time": "All", "significance": "Nature", "hours": "3.0"}, {"name": "Badami Cave Temples", "city": "Badami", "state": "Karnataka", "zone": "Southern", "type": "Cave", "rating": "4.6", "fee": "30", "best_time": "All", "significance": "Religious", "hours": "1.5"}, {"name": "Jog Falls", "city": "Shivamogga", "state": "Karnataka", "zone": "Southern", "type": "Waterfall", "rating": "4.6", "fee": "30", "best_time": "Morning", "significance": "Nature", "hours": "1.5"}, {"name": "Panambur Beach", "city": "Mangalore", "state": "Karnataka", "zone": "Southern", "type": "Beach", "rating": "4.5", "fee": "0", "best_time": "All", "significance": "Recreational", "hours": "1.5"}, {"name": "Murudeshwar Temple", "city": "Murudeshwar", "state": "Karnataka", "zone": "Southern", "type": "Temple", "rating": "4.7", "fee": "0", "best_time": "All", "significance": "Religious", "hours": "1.0"}, {"name": "Gol Gumbaz", "city": "Bijapur", "state": "Karnataka", "zone": "Southern", "type": "Mausoleum", "rating": "4.5", "fee": "20", "best_time": "All", "significance": "Historical", "hours": "1.5"}, {"name": "Bandipur National Park", "city": "Bandipur", "state": "Karnataka", "zone": "Southern", "type": "National Park", "rating": "4.4", "fee": "300", "best_time": "Morning", "significance": "Wildlife", "hours": "3.0"}, {"name": "Halebidu Hoysaleswara Temple", "city": "Halebidu", "state": "Karnataka", "zone": "Southern", "type": "Temple", "rating": "4.7", "fee": "15", "best_time": "All", "significance": "Religious", "hours": "1.0"}, {"name": "Shaniwar Wada", "city": "Pune", "state": "Maharastra", "zone": "Western", "type": "Fort", "rating": "4.4", "fee": "50", "best_time": "All", "significance": "Historical", "hours": "2.0"}, {"name": "Ajanta Caves", "city": "Aurangabad", "state": "Maharastra", "zone": "Western", "type": "Cave", "rating": "4.6", "fee": "30", "best_time": "Afternoon", "significance": "Historical", "hours": "3.0"}, {"name": "Sula Vineyards", "city": "Nashik", "state": "Maharastra", "zone": "Western", "type": "Vineyard", "rating": "4.1", "fee": "300", "best_time": "Afternoon", "significance": "Recreational", "hours": "2.0"}, {"name": "Sai Baba Temple", "city": "Shirdi", "state": "Maharastra", "zone": "Western", "type": "Temple", "rating": "4.7", "fee": "0", "best_time": "All", "significance": "Religious", "hours": "1.5"}, {"name": "Alibaug Beach", "city": "Alibaug", "state": "Maharastra", "zone": "Western", "type": "Beach", "rating": "4.2", "fee": "0", "best_time": "Evening", "significance": "Recreational", "hours": "1.5"}, {"name": "Ganapatipule Temple", "city": "Ratnagiri", "state": "Maharastra", "zone": "Western", "type": "Temple", "rating": "4.7", "fee": "0", "best_time": "All", "significance": "Religious", "hours": "1.0"}, {"name": "Deekshabhoomi", "city": "Nagpur", "state": "Maharastra", "zone": "Western", "type": "Monument", "rating": "4.5", "fee": "0", "best_time": "Afternoon", "significance": "Religious", "hours": "1.0"}, {"name": "Mahalakshmi Temple", "city": "Kolhapur", "state": "Maharastra", "zone": "Western", "type": "Temple", "rating": "4.8", "fee": "0", "best_time": "All", "significance": "Religious", "hours": "1.0"}, {"name": "Karla Caves", "city": "Lonavala", "state": "Maharastra", "zone": "Western", "type": "Cave", "rating": "4.4", "fee": "25", "best_time": "Afternoon", "significance": "Historical", "hours": "1.5"}, {"name": "Tarkarli Beach", "city": "Tarkarli", "state": "Maharashtra", "zone": "Western", "type": "Beach", "rating": "4.6", "fee": "0", "best_time": "Evening", "significance": "Recreational", "hours": "2.0"}, {"name": "Kaas Plateau", "city": "Satara", "state": "Maharashtra", "zone": "Western", "type": "Valley", "rating": "4.4", "fee": "300", "best_time": "Afternoon", "significance": "Nature", "hours": "2.0"}, {"name": "Echo Point", "city": "Matheran", "state": "Maharashtra", "zone": "Western", "type": "Viewpoint", "rating": "4.4", "fee": "0", "best_time": "Morning", "significance": "Nature", "hours": "1.5"}, {"name": "Ellora Caves", "city": "Ajanta", "state": "Maharashtra", "zone": "Western", "type": "Cave", "rating": "4.7", "fee": "30", "best_time": "Afternoon", "significance": "Historical", "hours": "3.0"}, {"name": "Khajuraho Group of Monuments", "city": "Khajuraho", "state": "Madhya Pradesh", "zone": "Central", "type": "Temples", "rating": "4.7", "fee": "40", "best_time": "Afternoon", "significance": "Cultural", "hours": "2.0"}, {"name": "Sanchi Stupa", "city": "Bhopal", "state": "Madhya Pradesh", "zone": "Central", "type": "Monument", "rating": "4.7", "fee": "30", "best_time": "Afternoon", "significance": "Historical", "hours": "1.5"}, {"name": "Rajwada Palace", "city": "Indore", "state": "Madhya Pradesh", "zone": "Central", "type": "Palace", "rating": "4.4", "fee": "10", "best_time": "Afternoon", "significance": "Historical", "hours": "1.0"}, {"name": "Gwalior Fort", "city": "Gwalior", "state": "Madhya Pradesh", "zone": "Central", "type": "Fort", "rating": "4.5", "fee": "75", "best_time": "Morning", "significance": "Historical", "hours": "2.5"}, {"name": "Mahakaleshwar Jyotirlinga", "city": "Ujjain", "state": "Madhya Pradesh", "zone": "Central", "type": "Temple", "rating": "4.8", "fee": "0", "best_time": "All", "significance": "Religious", "hours": "1.5"}, {"name": "Dhuandhar Falls", "city": "Jabalpur", "state": "Madhya Pradesh", "zone": "Central", "type": "Waterfall", "rating": "4.5", "fee": "0", "best_time": "Morning", "significance": "Nature", "hours": "1.0"}, {"name": "Bee Falls", "city": "Pachmarhi", "state": "Madhya Pradesh", "zone": "Central", "type": "Waterfall", "rating": "4.6", "fee": "15", "best_time": "Morning", "significance": "Nature", "hours": "1.5"}, {"name": "Kanha National Park", "city": "Kanha", "state": "Madhya Pradesh", "zone": "Central", "type": "Wildlife Sanctuary", "rating": "4.5", "fee": "100", "best_time": "Morning", "significance": "Wildlife", "hours": "3.0"}, {"name": "Bandhavgarh National Park", "city": "Bandhavgarh", "state": "Madhya Pradesh", "zone": "Central", "type": "National Park", "rating": "4.5", "fee": "50", "best_time": "Morning", "significance": "Wildlife", "hours": "3.0"}, {"name": "Orchha Fort", "city": "Orchha", "state": "Madhya Pradesh", "zone": "Central", "type": "Fort", "rating": "4.8", "fee": "10", "best_time": "Afternoon", "significance": "Historical", "hours": "1.5"}, {"name": "Jahaz Mahal", "city": "Mandu", "state": "Madhya Pradesh", "zone": "Central", "type": "Site", "rating": "3.9", "fee": "50", "best_time": "Afternoon", "significance": "Historical", "hours": "1.0"}, {"name": "Bhimbetka Rock Shelters", "city": "Bhimbetka", "state": "Madhya Pradesh", "zone": "Central", "type": "Prehistoric Site", "rating": "4.6", "fee": "25", "best_time": "Afternoon", "significance": "Archaeological", "hours": "2.0"}, {"name": "Narmada Udgam Temple", "city": "Amarkantak", "state": "Madhya Pradesh", "zone": "Central", "type": "Temple", "rating": "4.4", "fee": "0", "best_time": "All", "significance": "Religious", "hours": "1.0"}, {"name": "Chitrakoot Falls", "city": "Chitrakoot", "state": "Madhya Pradesh", "zone": "Central", "type": "Waterfall", "rating": "4.4", "fee": "0", "best_time": "Morning", "significance": "Nature", "hours": "1.5"}, {"name": "The Ridge", "city": "Shimla", "state": "Himachal Pradesh", "zone": "Northern", "type": "Scenic Point", "rating": "4.7", "fee": "0", "best_time": "Morning", "significance": "Recreational", "hours": "1.0"}, {"name": "Solang Valley", "city": "Manali", "state": "Himachal Pradesh", "zone": "Northern", "type": "Valley", "rating": "4.1", "fee": "0", "best_time": "Morning", "significance": "Adventure", "hours": "2.0"}, {"name": "Dalai Lama Temple", "city": "dalhousie", "state": "Himachal Pradesh", "zone": "Northern", "type": "Temple", "rating": "4.7", "fee": "0", "best_time": "All", "significance": "Religious", "hours": "1.5"}, {"name": "Khajjiar Lake", "city": "Dalhousie", "state": "Himachal Pradesh", "zone": "Northern", "type": "Lake", "rating": "4.5", "fee": "0", "best_time": "Morning", "significance": "Nature", "hours": "1.5"}, {"name": "Key Monastery", "city": "Spiti Valley", "state": "Himachal Pradesh", "zone": "Northern", "type": "Monastery", "rating": "4.8", "fee": "0", "best_time": "Morning", "significance": "Religious", "hours": "1.0"}, {"name": "Great Himalayan National Park", "city": "Kullu", "state": "Himachal Pradesh", "zone": "Northern", "type": "National Park", "rating": "4.5", "fee": "50", "best_time": "All", "significance": "Wildlife", "hours": "3.0"}, {"name": "Chamera Lake", "city": "Chamba", "state": "Himachal Pradesh", "zone": "Northern", "type": "Lake", "rating": "4.4", "fee": "0", "best_time": "Morning", "significance": "Recreational", "hours": "2.0"}, {"name": "Sangla Valley", "city": "Kinnaur", "state": "Himachal Pradesh", "zone": "Northern", "type": "Valley", "rating": "4.5", "fee": "0", "best_time": "Morning", "significance": "Nature", "hours": "2.0"}, {"name": "Kangra Fort", "city": "Kangra", "state": "Himachal Pradesh", "zone": "Northern", "type": "Fort", "rating": "4.4", "fee": "150", "best_time": "All", "significance": "Historical", "hours": "2.0"}, {"name": "Tea Gardens", "city": "Palampur", "state": "Himachal Pradesh", "zone": "Northern", "type": "Tea Plantation", "rating": "4.6", "fee": "0", "best_time": "Morning", "significance": "Agricultural", "hours": "1.5"}, {"name": "Prashar Lake", "city": "Mandi", "state": "Himachal Pradesh", "zone": "Northern", "type": "Lake", "rating": "4.6", "fee": "0", "best_time": "Morning", "significance": "Nature", "hours": "1.5"}, {"name": "Paragliding Site", "city": "Bir Billing", "state": "Himachal Pradesh", "zone": "Northern", "type": "Adventure Sport", "rating": "4.8", "fee": "2500", "best_time": "All", "significance": "Adventure", "hours": "2.0"}, {"name": "Triund Trek", "city": "McLeod Ganj", "state": "Himachal Pradesh", "zone": "Northern", "type": "Trekking", "rating": "4.8", "fee": "0", "best_time": "Morning", "significance": "Adventure", "hours": "5.0"}, {"name": "Manikaran Sahib", "city": "Manikaran", "state": "Himachal Pradesh", "zone": "Northern", "type": "Gurudwara", "rating": "4.6", "fee": "0", "best_time": "Morning", "significance": "Religious", "hours": "1.0"}, {"name": "Hatu Peak", "city": "Narkanda", "state": "Himachal Pradesh", "zone": "Northern", "type": "Viewpoint", "rating": "4.5", "fee": "0", "best_time": "All", "significance": "Nature", "hours": "2.0"}, {"name": "Barot Valley", "city": "Barot", "state": "Himachal Pradesh", "zone": "Northern", "type": "Valley", "rating": "4.7", "fee": "0", "best_time": "Morning", "significance": "Nature", "hours": "2.0"}, {"name": "Serolsar Lake", "city": "Shoja", "state": "Himachal Pradesh", "zone": "Northern", "type": "Lake", "rating": "4.4", "fee": "0", "best_time": "Morning", "significance": "Nature", "hours": "2.5"}, {"name": "Kufri Fun World", "city": "Kufri", "state": "Himachal Pradesh", "zone": "Northern", "type": "Ski Resort", "rating": "3.8", "fee": "1500", "best_time": "All", "significance": "Recreational", "hours": "5.0"}, {"name": "Naini Lake", "city": "Nainital", "state": "Uttarakhand", "zone": "Northern", "type": "Lake", "rating": "4.2", "fee": "0", "best_time": "Morning", "significance": "Nature", "hours": "1.5"}, {"name": "Laxman Jhula", "city": "Rishikesh", "state": "Uttarakhand", "zone": "Northern", "type": "Suspension Bridge", "rating": "4.4", "fee": "0", "best_time": "Morning", "significance": "Cultural", "hours": "1.0"}, {"name": "Har Ki Pauri", "city": "Haridwar", "state": "Uttarakhand", "zone": "Northern", "type": "Ghat", "rating": "4.5", "fee": "0", "best_time": "All", "significance": "Religious", "hours": "1.0"}, {"name": "Robber's Cave", "city": "Dehradun", "state": "Uttarakhand", "zone": "Northern", "type": "Cave", "rating": "4.5", "fee": "25", "best_time": "Morning", "significance": "Nature", "hours": "1.5"}, {"name": "Kempty Falls", "city": "Mussoorie", "state": "Uttarakhand", "zone": "Northern", "type": "Waterfall", "rating": "4.2", "fee": "15", "best_time": "Morning", "significance": "Nature", "hours": "1.5"}, {"name": "Auli Ski Resort", "city": "Auli", "state": "Uttarakhand", "zone": "Northern", "type": "Ski Resort", "rating": "4.5", "fee": "0", "best_time": "Morning", "significance": "Adventure", "hours": "3.0"}, {"name": "Badrinath Temple", "city": "Badrinath", "state": "Uttarakhand", "zone": "Northern", "type": "Temple", "rating": "4.8", "fee": "0", "best_time": "All", "significance": "Religious", "hours": "1.0"}, {"name": "Binsar Wildlife Sanctuary", "city": "Almora", "state": "Uttarakhand", "zone": "Northern", "type": "Wildlife Sanctuary", "rating": "4.3", "fee": "150", "best_time": "All", "significance": "Wildlife", "hours": "2.0"}, {"name": "Chaubatia Gardens", "city": "Ranikhet", "state": "Uttarakhand", "zone": "Northern", "type": "Orchard", "rating": "4.0", "fee": "50", "best_time": "All", "significance": "Recreational", "hours": "1.0"}, {"name": "Jim Corbett National Park", "city": "Jim Corbett", "state": "Uttarakhand", "zone": "Northern", "type": "National Park", "rating": "4.4", "fee": "100", "best_time": "All", "significance": "Wildlife", "hours": "3.0"}, {"name": "Gangotri Temple", "city": "Uttarkashi", "state": "Uttarakhand", "zone": "Northern", "type": "Temple", "rating": "4.8", "fee": "0", "best_time": "All", "significance": "Religious", "hours": "1.0"}, {"name": "Tungnath Temple", "city": "Chopta", "state": "Uttarakhand", "zone": "Northern", "type": "Temple", "rating": "4.8", "fee": "0", "best_time": "All", "significance": "Religious", "hours": "2.0"}, {"name": "Valley of Flowers", "city": "Joshimath", "state": "Uttarakhand", "zone": "Northern", "type": "National Park", "rating": "4.7", "fee": "150", "best_time": "Morning", "significance": "Nature", "hours": "5.0"}, {"name": "Taj Mahal", "city": "Agra", "state": "Uttar Pradesh", "zone": "Central", "type": "Mausoleum", "rating": "4.6", "fee": "50", "best_time": "Morning", "significance": "Historical", "hours": "2.0"}, {"name": "Kashi Vishwanath Temple", "city": "Varanasi", "state": "Uttar Pradesh", "zone": "Central", "type": "Temple", "rating": "4.7", "fee": "0", "best_time": "All", "significance": "Religious", "hours": "1.0"}, {"name": "Bara Imambara", "city": "Lucknow", "state": "Uttar Pradesh", "zone": "Central", "type": "Monument", "rating": "4.4", "fee": "50", "best_time": "All", "significance": "Historical", "hours": "1.5"}, {"name": "Krishna Janmabhoomi", "city": "Mathura", "state": "Uttar Pradesh", "zone": "Central", "type": "Temple", "rating": "4.7", "fee": "0", "best_time": "All", "significance": "Religious", "hours": "1.0"}, {"name": "Ram Janmabhoomi", "city": "Ayodhya", "state": "Uttar Pradesh", "zone": "Central", "type": "Religious Site", "rating": "4.8", "fee": "0", "best_time": "All", "significance": "Religious", "hours": "1.0"}, {"name": "Banke Bihari Temple", "city": "Vrindavan", "state": "Uttar Pradesh", "zone": "Central", "type": "Temple", "rating": "4.8", "fee": "0", "best_time": "All", "significance": "Religious", "hours": "1.0"}, {"name": "Triveni Sangam", "city": "Allahabad", "state": "Uttar Pradesh", "zone": "Central", "type": "Confluence", "rating": "4.5", "fee": "0", "best_time": "Morning", "significance": "Religious", "hours": "1.0"}, {"name": "Jhansi Fort", "city": "Jhansi", "state": "Uttar Pradesh", "zone": "Central", "type": "Fort", "rating": "4.4", "fee": "15", "best_time": "All", "significance": "Historical", "hours": "1.5"}, {"name": "Dhamek Stupa", "city": "Sarnath", "state": "Uttar Pradesh", "zone": "Central", "type": "Monument", "rating": "4.6", "fee": "5", "best_time": "All", "significance": "Historical", "hours": "1.0"}, {"name": "Buland Darwaza", "city": "Fatehpur Sikri", "state": "Uttar Pradesh", "zone": "Central", "type": "Monument", "rating": "4.4", "fee": "40", "best_time": "Afternoon", "significance": "Historical", "hours": "2.0"}, {"name": "Okhla Bird Sanctuary", "city": "Noida", "state": "Uttar Pradesh", "zone": "Central", "type": "Bird Sanctuary", "rating": "4.3", "fee": "30", "best_time": "All", "significance": "Wildlife", "hours": "1.5"}, {"name": "Aligarh Fort", "city": "Aligarh", "state": "Uttar Pradesh", "zone": "Central", "type": "Fort", "rating": "4.1", "fee": "20", "best_time": "Afternoon", "significance": "Historical", "hours": "1.0"}, {"name": "Augarnath Temple", "city": "Meerut", "state": "Uttar Pradesh", "zone": "Central", "type": "Temple", "rating": "4.8", "fee": "0", "best_time": "All", "significance": "Religious", "hours": "1.0"}, {"name": "Allen Forest Zoo", "city": "Kanpur", "state": "Uttar Pradesh", "zone": "Central", "type": "Zoo", "rating": "4.2", "fee": "150", "best_time": "All", "significance": "Wildlife", "hours": "2.0"}, {"name": "Dal Lake", "city": "Srinagar", "state": "Jammu and Kashmir", "zone": "Northern", "type": "Lake", "rating": "4.6", "fee": "0", "best_time": "Morning", "significance": "Nature", "hours": "2.0"}, {"name": "Pangong Tso", "city": "Leh", "state": "Ladakh", "zone": "Northern", "type": "Lake", "rating": "4.9", "fee": "20", "best_time": "Morning", "significance": "Nature", "hours": "2.0"}, {"name": "Betaab Valley", "city": "Pahalgam", "state": "Jammu and Kashmir", "zone": "Northern", "type": "Valley", "rating": "4.6", "fee": "100", "best_time": "All", "significance": "Nature", "hours": "2.0"}, {"name": "Vaishno Devi", "city": "Jammu", "state": "Jammu and Kashmir", "zone": "Northern", "type": "Temple", "rating": "4.7", "fee": "0", "best_time": "All", "significance": "Religious", "hours": "5.0"}, {"name": "Patnitop Height", "city": "Udhampur", "state": "Jammu and Kashmir", "zone": "Northern", "type": "Hill", "rating": "4.1", "fee": "0", "best_time": "All", "significance": "Recreational", "hours": "2.0"}, {"name": "Amarnath Cave", "city": "Anantnag", "state": "Jammu and Kashmir", "zone": "Northern", "type": "Temple", "rating": "4.5", "fee": "0", "best_time": "All", "significance": "Religious", "hours": "6.0"}, {"name": "Thiksey Monastery", "city": "Leh", "state": "Ladakh", "zone": "Northern", "type": "Monastery", "rating": "4.7", "fee": "20", "best_time": "All", "significance": "Religious", "hours": "1.5"}, {"name": "Nubra Valley", "city": "Nubra Valley", "state": "Ladakh", "zone": "Northern", "type": "Valley", "rating": "4.5", "fee": "0", "best_time": "All", "significance": "Nature", "hours": "2.0"}, {"name": "Kargil War Memorial", "city": "Kargil", "state": "Ladakh", "zone": "Northern", "type": "War Memorial", "rating": "4.8", "fee": "0", "best_time": "All", "significance": "Historical", "hours": "1.0"}, {"name": "Diskit Monastery", "city": "Diskit", "state": "Ladakh", "zone": "Northern", "type": "Monastery", "rating": "4.7", "fee": "20", "best_time": "Morning", "significance": "Religious", "hours": "1.0"}, {"name": "Kishtwar National Park", "city": "Kishtwar", "state": "Jammu and Kashmir", "zone": "Northern", "type": "National Park", "rating": "4.3", "fee": "100", "best_time": "All", "significance": "Wildlife", "hours": "3.0"}, {"name": "Hemis National Park", "city": "Hemis", "state": "Ladakh", "zone": "Northern", "type": "National Park", "rating": "4.4", "fee": "20", "best_time": "All", "significance": "Wildlife", "hours": "4.0"}, {"name": "Dras War Memorial", "city": "Dras", "state": "Ladakh", "zone": "Northern", "type": "War Memorial", "rating": "4.8", "fee": "0", "best_time": "All", "significance": "Historical", "hours": "1.0"}, {"name": "Magnetic Hill", "city": "Leh", "state": "Ladakh", "zone": "Northern", "type": "Gravity Hill", "rating": "3.7", "fee": "0", "best_time": "All", "significance": "Nature", "hours": "0.5"}, {"name": "Khardung La Pass", "city": "Leh", "state": "Ladakh", "zone": "Northern", "type": "Hill", "rating": "4.5", "fee": "0", "best_time": "Afternoon", "significance": "Adventure", "hours": "1.0"}, {"name": "Thiksey Monastery", "city": "Leh", "state": "Ladakh", "zone": "Northern", "type": "Monastery", "rating": "4.7", "fee": "30", "best_time": "All", "significance": "Religious", "hours": "1.5"}, {"name": "Prem Mandir", "city": "Vrindavan", "state": "Uttar Pradesh", "zone": "Central", "type": "Temple", "rating": "4.8", "fee": "0", "best_time": "Evening", "significance": "Religious", "hours": "1.5"}, {"name": "Kirti Mandir", "city": "Porbandar", "state": "Uttar Pradesh", "zone": "Central", "type": "Memorial", "rating": "4.8", "fee": "0", "best_time": "Morning", "significance": "Historical", "hours": "1.0"}, {"name": "Nand Gaon", "city": "Mathura", "state": "Uttar Pradesh", "zone": "Central", "type": "Village", "rating": "4.1", "fee": "0", "best_time": "Morning", "significance": "Cultural", "hours": "1.0"}, {"name": "Barsana Mandir", "city": "Mathura", "state": "Uttar Pradesh", "zone": "Central", "type": "Temple", "rating": "4.8", "fee": "0", "best_time": "Morning", "significance": "Religious", "hours": "1.0"}, {"name": "Tiger Hill", "city": "Darjeeling", "state": "West Bengal", "zone": "Eastern", "type": "Sunrise Point", "rating": "4.5", "fee": "0", "best_time": "All", "significance": "Nature", "hours": "1.0"}, {"name": "Jaldapara National Park", "city": "Siliguri", "state": "West Bengal", "zone": "Eastern", "type": "Wildlife Sanctuary", "rating": "4.4", "fee": "250", "best_time": "All", "significance": "Wildlife", "hours": "3.0"}, {"name": "Sundarbans National Park", "city": "Sundarbans", "state": "West Bengal", "zone": "Eastern", "type": "National Park", "rating": "4.4", "fee": "60", "best_time": "All", "significance": "Wildlife", "hours": "4.0"}, {"name": "Digha Beach", "city": "Digha", "state": "West Bengal", "zone": "Eastern", "type": "Beach", "rating": "4.5", "fee": "0", "best_time": "Morning", "significance": "Recreational", "hours": "1.5"}, {"name": "Hazarduari Palace", "city": "Murshidabad", "state": "West Bengal", "zone": "Eastern", "type": "Palace", "rating": "4.5", "fee": "10", "best_time": "Morning", "significance": "Historical", "hours": "1.5"}, {"name": "Kankalitala Temple", "city": "Bolpur", "state": "West Bengal", "zone": "Eastern", "type": "Temple", "rating": "4.7", "fee": "0", "best_time": "All", "significance": "Religious", "hours": "0.5"}, {"name": "Hangseswari Temple", "city": "Hooghly", "state": "West Bengal", "zone": "Eastern", "type": "Temple", "rating": "4.6", "fee": "0", "best_time": "All", "significance": "Architectural", "hours": "0.5"}, {"name": "Gorumara National Park", "city": "Jalpaiguri", "state": "West Bengal", "zone": "Eastern", "type": "National Park", "rating": "4.4", "fee": "100", "best_time": "All", "significance": "Wildlife", "hours": "3.0"}, {"name": "Cooch Behar Palace", "city": "Cooch Behar", "state": "West Bengal", "zone": "Eastern", "type": "Palace", "rating": "4.5", "fee": "20", "best_time": "All", "significance": "Historical", "hours": "1.0"}, {"name": "Ayodhya Hills", "city": "Purulia", "state": "West Bengal", "zone": "Eastern", "type": "Hill", "rating": "4.5", "fee": "0", "best_time": "All", "significance": "Nature", "hours": "2.5"}, {"name": "Jagannath Temple", "city": "Puri", "state": "Odisha", "zone": "Eastern", "type": "Temple", "rating": "4.7", "fee": "0", "best_time": "All", "significance": "Religious", "hours": "2.0"}, {"name": "Sun Temple", "city": "Konark", "state": "Odisha", "zone": "Eastern", "type": "Temple", "rating": "4.7", "fee": "40", "best_time": "All", "significance": "Historical", "hours": "1.5"}, {"name": "Lingaraj Temple", "city": "Bhubaneswar", "state": "Odisha", "zone": "Eastern", "type": "Temple", "rating": "4.6", "fee": "0", "best_time": "All", "significance": "Religious", "hours": "1.0"}, {"name": "Khandadhar Waterfall", "city": "Rourkela", "state": "Odisha", "zone": "Eastern", "type": "Waterfall", "rating": "4.5", "fee": "0", "best_time": "All", "significance": "Nature", "hours": "1.5"}, {"name": "Barabati Fort", "city": "Cuttack", "state": "Odisha", "zone": "Eastern", "type": "Fort", "rating": "4.5", "fee": "0", "best_time": "All", "significance": "Historical", "hours": "1.0"}, {"name": "Hirakud Dam", "city": "Sambalpur", "state": "Odisha", "zone": "Eastern", "type": "Dam", "rating": "4.5", "fee": "0", "best_time": "All", "significance": "Engineering Marvel", "hours": "1.0"}, {"name": "Chilika Lake", "city": "Chilika", "state": "Odisha", "zone": "Eastern", "type": "Lake", "rating": "3.9", "fee": "0", "best_time": "Morning", "significance": "Nature", "hours": "2.0"}, {"name": "Tara Tarini Temple", "city": "Berhampur", "state": "Odisha", "zone": "Eastern", "type": "Temple", "rating": "4.6", "fee": "0", "best_time": "All", "significance": "Religious", "hours": "1.0"}, {"name": "Badaghagara Waterfall", "city": "Keonjhar", "state": "Odisha", "zone": "Eastern", "type": "Waterfall", "rating": "4.3", "fee": "0", "best_time": "Morning", "significance": "Nature", "hours": "1.0"}, {"name": "Chandipur Beach", "city": "Balasore", "state": "Odisha", "zone": "Eastern", "type": "Beach", "rating": "4.2", "fee": "0", "best_time": "Morning", "significance": "Recreational", "hours": "1.5"}, {"name": "Sanaghagara Waterfall", "city": "Kendujhar", "state": "Odisha", "zone": "Eastern", "type": "Waterfall", "rating": "4.4", "fee": "0", "best_time": "All", "significance": "Nature", "hours": "1.0"}, {"name": "Marina Beach", "city": "Chennai", "state": "Tamil Nadu", "zone": "Southern", "type": "Beach", "rating": "3.9", "fee": "0", "best_time": "Morning", "significance": "Recreational", "hours": "1.5"}, {"name": "Meenakshi Amman Temple", "city": "Madurai", "state": "Tamil Nadu", "zone": "Southern", "type": "Temple", "rating": "4.7", "fee": "0", "best_time": "All", "significance": "Religious", "hours": "2.0"}, {"name": "Ramanathaswamy Temple", "city": "Rameswaram", "state": "Tamil Nadu", "zone": "Southern", "type": "Temple", "rating": "4.6", "fee": "0", "best_time": "All", "significance": "Religious", "hours": "1.5"}, {"name": "Vivekananda Rock Memorial", "city": "Kanyakumari", "state": "Tamil Nadu", "zone": "Southern", "type": "Memorial", "rating": "4.6", "fee": "20", "best_time": "Morning", "significance": "Historical", "hours": "1.0"}, {"name": "Ooty Lake", "city": "Ooty", "state": "Tamil Nadu", "zone": "Southern", "type": "Lake", "rating": "4.1", "fee": "10", "best_time": "Morning", "significance": "Recreational", "hours": "1.0"}, {"name": "Marudamalai Temple", "city": "Coimbatore", "state": "Tamil Nadu", "zone": "Southern", "type": "Temple", "rating": "4.7", "fee": "0", "best_time": "All", "significance": "Religious", "hours": "1.0"}, {"name": "Kodaikanal Lake", "city": "Kodaikanal", "state": "Tamil Nadu", "zone": "Southern", "type": "Lake", "rating": "3.9", "fee": "0", "best_time": "Morning", "significance": "Recreational", "hours": "2.0"}, {"name": "Brihadeeswarar Temple", "city": "Thanjavur", "state": "Tamil Nadu", "zone": "Southern", "type": "Temple", "rating": "4.8", "fee": "0", "best_time": "All", "significance": "Religious", "hours": "1.5"}, {"name": "Shore Temple", "city": "Mahabalipuram", "state": "Tamil Nadu", "zone": "Southern", "type": "Temple", "rating": "4.6", "fee": "40", "best_time": "All", "significance": "Historical", "hours": "1.0"}, {"name": "Yercaud Lake", "city": "Yercaud", "state": "Tamil Nadu", "zone": "Southern", "type": "Lake", "rating": "4.2", "fee": "0", "best_time": "Morning", "significance": "Recreational", "hours": "1.0"}, {"name": "Nellaiappar Temple", "city": "Tirunelveli", "state": "Tamil Nadu", "zone": "Southern", "type": "Temple", "rating": "4.6", "fee": "0", "best_time": "All", "significance": "Religious", "hours": "1.0"}, {"name": "Nataraja Temple", "city": "Chidambaram", "state": "Tamil Nadu", "zone": "Southern", "type": "Temple", "rating": "4.7", "fee": "0", "best_time": "All", "significance": "Religious", "hours": "1.0"}, {"name": "Kanaka Durga Temple", "city": "Vijayawada", "state": "Andhra Pradesh", "zone": "Southern", "type": "Temple", "rating": "4.7", "fee": "0", "best_time": "All", "significance": "Religious", "hours": "1.0"}, {"name": "Rishikonda Beach", "city": "Visakhapatnam", "state": "Andhra Pradesh", "zone": "Southern", "type": "Beach", "rating": "4.5", "fee": "0", "best_time": "Morning", "significance": "Recreational", "hours": "1.5"}, {"name": "Mallikarjuna Swamy Temple", "city": "Srisailam", "state": "Andhra Pradesh", "zone": "Southern", "type": "Temple", "rating": "4.7", "fee": "0", "best_time": "All", "significance": "Religious", "hours": "1.0"}, {"name": "Papikondalu", "city": "Rajahmundry", "state": "Andhra Pradesh", "zone": "Southern", "type": "Hill", "rating": "4.3", "fee": "0", "best_time": "All", "significance": "Nature", "hours": "2.0"}, {"name": "Lepakshi", "city": "Anantapur", "state": "Andhra Pradesh", "zone": "Southern", "type": "Site", "rating": "4.6", "fee": "0", "best_time": "All", "significance": "Historical", "hours": "1.5"}, {"name": "Belum Caves", "city": "Kurnool", "state": "Andhra Pradesh", "zone": "Southern", "type": "Cave", "rating": "4.4", "fee": "65", "best_time": "Afternoon", "significance": "Natural Wonder", "hours": "1.5"}, {"name": "Amaravathi Temple", "city": "Amravati", "state": "Andhra Pradesh", "zone": "Southern", "type": "Temple", "rating": "4.7", "fee": "0", "best_time": "All", "significance": "Religious", "hours": "1.0"}, {"name": "Uppalapadu Bird Sanctuary", "city": "Guntur", "state": "Andhra Pradesh", "zone": "Southern", "type": "Bird Sanctuary", "rating": "4.4", "fee": "10", "best_time": "All", "significance": "Wildlife", "hours": "1.0"}, {"name": "Gandikota Fort", "city": "Kadapa", "state": "Andhra Pradesh", "zone": "Southern", "type": "Fort", "rating": "4.5", "fee": "0", "best_time": "Morning", "significance": "Historical", "hours": "1.5"}, {"name": "Prasanthi Nilayam", "city": "Puttaparthi", "state": "Andhra Pradesh", "zone": "Southern", "type": "Spiritual Center", "rating": "4.7", "fee": "0", "best_time": "All", "significance": "Religious", "hours": "1.0"}, {"name": "Simhachalam Temple", "city": "Vizianagaram", "state": "Andhra Pradesh", "zone": "Southern", "type": "Temple", "rating": "4.7", "fee": "0", "best_time": "All", "significance": "Religious", "hours": "1.0"}, {"name": "Kailasagiri", "city": "Visakhapatnam", "state": "Andhra Pradesh", "zone": "Southern", "type": "Hill", "rating": "4.5", "fee": "0", "best_time": "All", "significance": "Recreational", "hours": "2.0"}, {"name": "Submarine Museum", "city": "Visakhapatnam", "state": "Andhra Pradesh", "zone": "Southern", "type": "Museum", "rating": "4.6", "fee": "40", "best_time": "All", "significance": "Historical", "hours": "1.0"}, {"name": "Borra Caves", "city": "Visakhapatnam", "state": "Andhra Pradesh", "zone": "Southern", "type": "Cave", "rating": "4.5", "fee": "60", "best_time": "Afternoon", "significance": "Natural Wonder", "hours": "2.0"}, {"name": "War Memorial", "city": "Visakhapatnam", "state": "Andhra Pradesh", "zone": "Southern", "type": "War Memorial", "rating": "4.6", "fee": "0", "best_time": "All", "significance": "Historical", "hours": "1.0"}, {"name": "Indira Gandhi Zoological Park", "city": "Visakhapatnam", "state": "Andhra Pradesh", "zone": "Southern", "type": "Zoo", "rating": "4.1", "fee": "20", "best_time": "Afternoon", "significance": "Wildlife", "hours": "2.0"}, {"name": "Matsyadarshini Aquarium", "city": "Visakhapatnam", "state": "Andhra Pradesh", "zone": "Southern", "type": "Aquarium", "rating": "3.8", "fee": "20", "best_time": "All", "significance": "Recreational", "hours": "1.0"}, {"name": "Visakha Museum", "city": "Visakhapatnam", "state": "Andhra Pradesh", "zone": "Southern", "type": "Museum", "rating": "4.3", "fee": "10", "best_time": "All", "significance": "Cultural", "hours": "1.0"}, {"name": "Nathula Pass", "city": "Gangtok", "state": "Sikkim", "zone": "Eastern", "type": "Hill", "rating": "4.3", "fee": "20", "best_time": "Afternoon", "significance": "Historical", "hours": "2.0"}, {"name": "Pemayangtse Monastery", "city": "Pelling", "state": "Sikkim", "zone": "Eastern", "type": "Monastery", "rating": "4.6", "fee": "20", "best_time": "Morning", "significance": "Religious", "hours": "1.0"}, {"name": "Char Dham", "city": "Namchi", "state": "Sikkim", "zone": "Eastern", "type": "Religious Complex", "rating": "4.7", "fee": "50", "best_time": "All", "significance": "Religious", "hours": "2.0"}, {"name": "Rumtek Monastery", "city": "Gangtok", "state": "Sikkim", "zone": "Eastern", "type": "Monastery", "rating": "4.6", "fee": "10", "best_time": "Morning", "significance": "Religious", "hours": "1.0"}, {"name": "Buddha Park", "city": "Ravangla", "state": "Sikkim", "zone": "Eastern", "type": "Park", "rating": "4.8", "fee": "50", "best_time": "All", "significance": "Cultural", "hours": "1.0"}, {"name": "Baba Harbhajan Singh Temple", "city": "Gangtok", "state": "Sikkim", "zone": "Eastern", "type": "Temple", "rating": "4.7", "fee": "0", "best_time": "All", "significance": "Religious", "hours": "1.0"}, {"name": "Tsomgo Lake", "city": "Gangtok", "state": "Sikkim", "zone": "Eastern", "type": "Lake", "rating": "4.5", "fee": "0", "best_time": "Morning", "significance": "Nature", "hours": "2.0"}, {"name": "Kamakhya Temple", "city": "Guwahati", "state": "Assam", "zone": "North Eastern", "type": "Temple", "rating": "4.6", "fee": "0", "best_time": "All", "significance": "Religious", "hours": "2.0"}, {"name": "Kaziranga National Park", "city": "Kaziranga", "state": "Assam", "zone": "North Eastern", "type": "National Park", "rating": "4.5", "fee": "650", "best_time": "Morning", "significance": "Wildlife", "hours": "3.0"}, {"name": "Umananda Island", "city": "Guwahati", "state": "Assam", "zone": "North Eastern", "type": "Island", "rating": "4.1", "fee": "0", "best_time": "Morning", "significance": "Nature", "hours": "1.0"}, {"name": "Sivasagar Sivadol", "city": "Sivasagar", "state": "Assam", "zone": "North Eastern", "type": "Temple", "rating": "4.7", "fee": "0", "best_time": "All", "significance": "Historical", "hours": "1.0"}, {"name": "Majuli Island", "city": "Majuli", "state": "Assam", "zone": "North Eastern", "type": "River Island", "rating": "4.7", "fee": "0", "best_time": "Morning", "significance": "Cultural", "hours": "2.0"}, {"name": "Manas National Park", "city": "Manas", "state": "Assam", "zone": "North Eastern", "type": "National Park", "rating": "4.6", "fee": "500", "best_time": "Morning", "significance": "Wildlife", "hours": "3.0"}, {"name": "Hayagriva Madhava Temple", "city": "Hajo", "state": "Assam", "zone": "North Eastern", "type": "Temple", "rating": "4.5", "fee": "0", "best_time": "All", "significance": "Religious", "hours": "1.0"}, {"name": "Pobitora Wildlife Sanctuary", "city": "Guwahati", "state": "Assam", "zone": "North Eastern", "type": "Wildlife Sanctuary", "rating": "4.4", "fee": "500", "best_time": "All", "significance": "Wildlife", "hours": "2.0"}, {"name": "Tawang Monastery", "city": "Tawang", "state": "Arunachal Pradesh", "zone": "North Eastern", "type": "Monastery", "rating": "4.7", "fee": "0", "best_time": "Morning", "significance": "Religious", "hours": "2.0"}, {"name": "Ujjayanta Palace", "city": "Agartala", "state": "Tripura", "zone": "North Eastern", "type": "Palace", "rating": "4.5", "fee": "10", "best_time": "All", "significance": "Historical", "hours": "1.5"}, {"name": "Dumboor Lake", "city": "Dumboor", "state": "Tripura", "zone": "North Eastern", "type": "Lake", "rating": "4.5", "fee": "0", "best_time": "Morning", "significance": "Nature", "hours": "1.0"}, {"name": "Unakoti Rock Carvings", "city": "Unakoti", "state": "Tripura", "zone": "North Eastern", "type": "Rock Carvings", "rating": "4.5", "fee": "20", "best_time": "Morning", "significance": "Historical", "hours": "1.5"}, {"name": "Chitrakote Falls", "city": "Bastar", "state": "Chhattisgarh", "zone": "Central", "type": "Waterfall", "rating": "4.6", "fee": "0", "best_time": "Morning", "significance": "Nature", "hours": "1.5"}, {"name": "Dzükou Valley", "city": "Dzükou Valley", "state": "Nagaland", "zone": "North Eastern", "type": "Valley", "rating": "4.7", "fee": "0", "best_time": "Afternoon", "significance": "Trekking", "hours": "3.0"}, {"name": "Promenade Beach", "city": "Puducherry", "state": "Puducherry", "zone": "Southern", "type": "Beach", "rating": "4.5", "fee": "0", "best_time": "Morning", "significance": "Recreational", "hours": "1.0"}, {"name": "Auroville", "city": "Auroville", "state": "Puducherry", "zone": "Southern", "type": "Township", "rating": "4.1", "fee": "0", "best_time": "All", "significance": "Cultural", "hours": "2.0"}, {"name": "Paradise Beach", "city": "Puducherry", "state": "Puducherry", "zone": "Southern", "type": "Beach", "rating": "4.5", "fee": "200", "best_time": "Morning", "significance": "Recreational", "hours": "1.0"}, {"name": "Cellular Jail", "city": "Port Blair", "state": "Andaman and Nicobar Islands", "zone": "Southern", "type": "Landmark", "rating": "4.7", "fee": "30", "best_time": "Afternoon", "significance": "Historical", "hours": "1.5"}, {"name": "Radhanagar Beach", "city": "Havelock Island", "state": "Andaman and Nicobar Islands", "zone": "Southern", "type": "Beach", "rating": "4.8", "fee": "0", "best_time": "Morning", "significance": "Nature", "hours": "1.0"}, {"name": "Bharatpur Beach", "city": "Neil Island", "state": "Andaman and Nicobar Islands", "zone": "Southern", "type": "Beach", "rating": "4.5", "fee": "0", "best_time": "Morning", "significance": "Nature", "hours": "1.0"}, {"name": "Limestone Caves", "city": "Baratang Island", "state": "Andaman and Nicobar Islands", "zone": "Southern", "type": "Natural Feature", "rating": "4.4", "fee": "250", "best_time": "Morning", "significance": "Nature", "hours": "1.5"}, {"name": "Naida Caves", "city": "Diu", "state": "Daman and Diu", "zone": "Western", "type": "Cave", "rating": "4.5", "fee": "0", "best_time": "Afternoon", "significance": "Nature", "hours": "1.0"}, {"name": "Diu Fort", "city": "Diu", "state": "Daman and Diu", "zone": "Western", "type": "Fort", "rating": "4.6", "fee": "0", "best_time": "Afternoon", "significance": "Historical", "hours": "1.5"}, {"name": "Baba Baidyanath Temple", "city": "Deoghar", "state": "Jharkhand", "zone": "Eastern", "type": "Temple", "rating": "4.7", "fee": "0", "best_time": "All", "significance": "Religious", "hours": "1.0"}, {"name": "Pahari Mandir", "city": "Ranchi", "state": "Jharkhand", "zone": "Eastern", "type": "Temple", "rating": "4.6", "fee": "0", "best_time": "All", "significance": "Religious", "hours": "1.0"}, {"name": "Mahabodhi Temple", "city": "Bodh Gaya", "state": "Bihar", "zone": "Eastern", "type": "Temple", "rating": "4.7", "fee": "0", "best_time": "All", "significance": "Religious", "hours": "1.5"}, {"name": "Sanjay Gandhi Biological Park", "city": "Patna", "state": "Bihar", "zone": "Eastern", "type": "Zoo", "rating": "4.3", "fee": "30", "best_time": "All", "significance": "Wildlife", "hours": "2.5"}, {"name": "Takhat Shri Harimandir Ji Patna Sahib", "city": "Patna", "state": "Bihar", "zone": "Eastern", "type": "Gurudwara", "rating": "4.7", "fee": "0", "best_time": "All", "significance": "Religious", "hours": "1.0"}, {"name": "Budhha Smriti Park", "city": "Patna", "state": "Bihar", "zone": "Eastern", "type": "Park", "rating": "4.4", "fee": "10", "best_time": "All", "significance": "Cultural", "hours": "1.0"}, {"name": "Kingdom of Dreams", "city": "Gurugram", "state": "Haryana", "zone": "Northern", "type": "Entertainment", "rating": "4.4", "fee": "1100", "best_time": "Afternoon", "significance": "Entertainment", "hours": "3.0"}, {"name": "Ambience Mall", "city": "Gurugram", "state": "Haryana", "zone": "Northern", "type": "Mall", "rating": "4.6", "fee": "0", "best_time": "Afternoon", "significance": "Shopping", "hours": "2.0"}, {"name": "DLF CyberHub", "city": "Gurugram", "state": "Haryana", "zone": "Northern", "type": "Commercial Complex", "rating": "4.7", "fee": "0", "best_time": "Afternoon", "significance": "Entertainment", "hours": "2.0"}, {"name": "Gurudwara Bangla Sahib", "city": "New Delhi", "state": "Delhi", "zone": "Northern", "type": "Gurudwara", "rating": "4.8", "fee": "0", "best_time": "All", "significance": "Religious", "hours": "1.0"}, {"name": "Kedarnath", "city": "Kedarnath", "state": "Uttarakhand", "zone": "Northern", "type": "Temple", "rating": "4.8", "fee": "0", "best_time": "All", "significance": "Religious", "hours": "1.5"}, {"name": "DLF Mall of India", "city": "Noida", "state": "Uttar Pradesh", "zone": "Central", "type": "Mall", "rating": "4.6", "fee": "0", "best_time": "All", "significance": "Shopping", "hours": "2.0"}, {"name": "The Grand Venice Mall", "city": "Greater Noida", "state": "Uttar Pradesh", "zone": "Central", "type": "Mall", "rating": "4.2", "fee": "0", "best_time": "All", "significance": "Shopping", "hours": "2.0"}, {"name": "Wonderla Amusement Park", "city": "Bengaluru", "state": "Karnataka", "zone": "Southern", "type": "Amusement Park", "rating": "4.5", "fee": "890", "best_time": "All", "significance": "Entertainment", "hours": "4.0"}, {"name": "Nandankanan Zoological Park", "city": "Bhubaneswar", "state": "Odisha", "zone": "Eastern", "type": "Zoo", "rating": "4.4", "fee": "50", "best_time": "Afternoon", "significance": "Wildlife", "hours": "3.0"}, {"name": "Orion Mall", "city": "Bengaluru", "state": "Karnataka", "zone": "Southern", "type": "Mall", "rating": "4.5", "fee": "0", "best_time": "All", "significance": "Shopping", "hours": "2.0"}, {"name": "Inorbit Mall Cyberabad", "city": "Hyderabad", "state": "Telangana", "zone": "Southern", "type": "Mall", "rating": "4.5", "fee": "0", "best_time": "All", "significance": "Shopping", "hours": "2.0"}, {"name": "Jama Masjid", "city": "New Delhi", "state": "Delhi", "zone": "Northern", "type": "Mosque", "rating": "4.5", "fee": "0", "best_time": "All", "significance": "Historical", "hours": "1.0"}, {"name": "Ramanathaswamy Temple", "city": "Rameswaram", "state": "Tamil Nadu", "zone": "Southern", "type": "Temple", "rating": "4.7", "fee": "0", "best_time": "All", "significance": "Religious", "hours": "1.5"}, {"name": "Buddh International Circuit", "city": "Greater Noida", "state": "Uttar Pradesh", "zone": "Central", "type": "Race Track", "rating": "4.6", "fee": "1500", "best_time": "All", "significance": "Sports", "hours": "2.0"}, {"name": "Phoenix Palassio", "city": "Lucknow", "state": "Uttar Pradesh", "zone": "Central", "type": "Mall", "rating": "4.6", "fee": "0", "best_time": "All", "significance": "Shopping", "hours": "2.0"}, {"name": "LuLu International Shopping Mall", "city": "Kochi", "state": "Kerala", "zone": "Southern", "type": "Mall", "rating": "4.6", "fee": "0", "best_time": "All", "significance": "Shopping", "hours": "3.0"}, {"name": "Rail Museum", "city": "New Delhi", "state": "Delhi", "zone": "Northern", "type": "Museum", "rating": "4.4", "fee": "50", "best_time": "Morning", "significance": "Cultural", "hours": "2.0"}, {"name": "Living Root Bridge", "city": "Cherrapunji", "state": "Meghalaya", "zone": "North Eastern", "type": "Natural Feature", "rating": "4.6", "fee": "0", "best_time": "Morning", "significance": "Nature", "hours": "2.0"}, {"name": "Akshardham", "city": "Gandhinagar", "state": "Gujarat", "zone": "Western", "type": "Temple", "rating": "4.6", "fee": "0", "best_time": "All", "significance": "Religious", "hours": "3.0"}, {"name": "Agra Fort", "city": "Agra", "state": "Uttar Pradesh", "zone": "Central", "type": "Fort", "rating": "4.5", "fee": "40", "best_time": "Afternoon", "significance": "Historical", "hours": "2.0"}, {"name": "Madhya Pradesh Tribal Museum", "city": "Bhopal", "state": "Madhya Pradesh", "zone": "Central", "type": "Museum", "rating": "4.7", "fee": "10", "best_time": "All", "significance": "Cultural", "hours": "2.0"}, {"name": "City Palace", "city": "Jaipur", "state": "Rajasthan", "zone": "Northern", "type": "Palace", "rating": "4.4", "fee": "200", "best_time": "Morning", "significance": "Historical", "hours": "2.0"}, {"name": "Albert Hall Museum", "city": "Jaipur", "state": "Rajasthan", "zone": "Northern", "type": "Museum", "rating": "4.5", "fee": "200", "best_time": "All", "significance": "Historical", "hours": "2.0"}];
+
+// ════════════════════════════════════════════════
+//  LOCAL STORAGE DB  (simulates a real backend)
+//  All data persists in browser localStorage
+// ════════════════════════════════════════════════
+const DB = {
+  get users(){ try{ return JSON.parse(localStorage.getItem('ym_users')||'{}') }catch{return{}} },
+  set users(v){ localStorage.setItem('ym_users', JSON.stringify(v)) },
+  get currentUser(){ return localStorage.getItem('ym_current')||null },
+  set currentUser(v){ if(v) localStorage.setItem('ym_current',v); else localStorage.removeItem('ym_current') },
+  getUser(email){ return this.users[email]||null },
+  saveUser(u){ const users=this.users; users[u.email]=u; this.users=users },
+  getMe(){ return this.getUser(this.currentUser||'') },
+  updateMe(data){ const u=this.getMe(); if(!u)return; Object.assign(u,data); this.saveUser(u) },
+  addTrip(trip){ const u=this.getMe(); if(!u)return; u.trips=u.trips||[]; trip.id='t'+Date.now(); u.trips.push(trip); this.saveUser(u) },
+  addConnection(targetEmail, status='pending'){ 
+    const u=this.getMe(); if(!u)return; 
+    u.connections=u.connections||[]; 
+    if(!u.connections.find(c=>c.email===targetEmail)){
+      u.connections.push({email:targetEmail,status,since:Date.now()});
+      this.saveUser(u);
+    }
+  },
+  addMessage(toEmail, text){
+    const u=this.getMe(); if(!u)return;
+    const key='ym_msgs_'+[u.email,toEmail].sort().join('_');
+    const msgs=JSON.parse(localStorage.getItem(key)||'[]');
+    msgs.push({from:u.email,to:toEmail,text,ts:Date.now()});
+    localStorage.setItem(key,JSON.stringify(msgs));
+  },
+  getMessages(otherEmail){
+    const u=this.getMe(); if(!u)return[];
+    const key='ym_msgs_'+[u.email,otherEmail].sort().join('_');
+    return JSON.parse(localStorage.getItem(key)||'[]');
+  },
+  addAiMessage(convId, role, text){
+    const key='ym_ai_'+convId;
+    const msgs=JSON.parse(localStorage.getItem(key)||'[]');
+    msgs.push({role,text,ts:Date.now()});
+    localStorage.setItem(key,JSON.stringify(msgs));
+    return msgs;
+  },
+  getAiMessages(convId){ return JSON.parse(localStorage.getItem('ym_ai_'+convId)||'[]') },
+  // seed some demo users
+  seedDemoUsers(){
+    const users=this.users;
+    if(!users['demo@yatramatch.in']){
+      users['demo@yatramatch.in']={
+        email:'demo@yatramatch.in', fname:'Rahul', lname:'Sharma', phone:'+91 9876543210',
+        city:'Mumbai', password:'demo123', bio:'Mumbai se hoon, adventure aur historical places ka fan. Chai ke bina subah nahi hoti!',
+        styles:['🏛 Historical','🍛 Food','📸 Photography'], vibes:['🎲 Spontaneous','⚡ Fast-paced'],
+        budget:3000, exp:'intermediate', langs:'Hindi, English, Marathi', social:'@rahul_yatra',
+        trips:[
+          {id:'t1',dest:'Goa',from:'2025-10-05',to:'2025-10-12',desc:'Beach + nightlife explore karna hai. Chill buddy chahiye.',status:'open'},
+          {id:'t2',dest:'Rajasthan',from:'2025-12-20',to:'2025-12-30',desc:'Jaipur, Jodhpur, Jaisalmer — full Rajasthan circuit!',status:'matched'}
+        ],
+        connections:[{email:'priya@yatramatch.in',status:'accepted',since:Date.now()-86400000},{email:'arjun@yatramatch.in',status:'pending',since:Date.now()-3600000}],
+        joined: Date.now()-30*86400000
+      };
+      users['priya@yatramatch.in']={
+        email:'priya@yatramatch.in', fname:'Priya', lname:'Singh', phone:'+91 9123456789',
+        city:'Delhi', password:'priya123', bio:'Delhi se hoon. Solo travel ka bohot shaukh hai — 12 states ghum chuki hoon!',
+        styles:['🙏 Religious','🌿 Nature','🧘 Wellness'], vibes:['🐢 Slow travel','📅 Planned'],
+        budget:2000, exp:'experienced', langs:'Hindi, English', social:'@priya_explores',
+        trips:[{id:'t3',dest:'Kerala',from:'2025-11-01',to:'2025-11-10',desc:'Backwaters aur ayurveda. Peaceful trip chahiye.',status:'open'}],
+        connections:[{email:'demo@yatramatch.in',status:'accepted',since:Date.now()-86400000}],
+        joined: Date.now()-60*86400000
+      };
+      users['arjun@yatramatch.in']={
+        email:'arjun@yatramatch.in', fname:'Arjun', lname:'Kumar', phone:'+91 9988776655',
+        city:'Bangalore', password:'arjun123', bio:'Bangalore se hoon. Trekking aur wildlife mera passion hai. Ranthambore, Kaziranga ghum chuka hoon.',
+        styles:['🦁 Wildlife','🏔 Adventure','🌿 Nature'], vibes:['⚡ Fast-paced','🎲 Spontaneous'],
+        budget:4000, exp:'experienced', langs:'Hindi, English, Kannada', social:'@arjun_wild',
+        trips:[{id:'t4',dest:'Ladakh',from:'2025-07-15',to:'2025-07-28',desc:'Pangong, Nubra Valley, Khardung La. Bike trip!',status:'open'}],
+        connections:[{email:'demo@yatramatch.in',status:'pending',since:Date.now()-3600000}],
+        joined: Date.now()-45*86400000
+      };
+      this.users = users;
+    }
+    // update user count stat
+    document.getElementById('stat-users').textContent = (Object.keys(this.users).length + 8500).toLocaleString('en-IN');
+  }
+};
+
+// ════════════════════════════════════════════════
+//  AUTH
+// ════════════════════════════════════════════════
+let currentAuthTab='login';
+function authTab(t){
+  currentAuthTab=t;
+  document.querySelectorAll('.auth-tab').forEach((el,i)=>el.classList.toggle('on',['login','register'][i]===t));
+  document.getElementById('login-form').classList.toggle('hidden',t!=='login');
+  document.getElementById('register-form').classList.toggle('hidden',t!=='register');
+}
+
+function doLogin(){
+  const email=document.getElementById('l-email').value.trim().toLowerCase();
+  const pass=document.getElementById('l-pass').value;
+  let ok=true;
+  if(!email||!email.includes('@')){ showErr('l-email-err');ok=false; } else hideErr('l-email-err');
+  if(pass.length<6){ showErr('l-pass-err');ok=false; } else hideErr('l-pass-err');
+  if(!ok)return;
+  const user=DB.getUser(email);
+  if(!user||user.password!==pass){ showErr('l-pass-err','Email ya password galat hai!');return; }
+  DB.currentUser=email;
+  enterApp();
+}
+
+function doRegister(){
+  const fname=document.getElementById('r-fname').value.trim();
+  const lname=document.getElementById('r-lname').value.trim();
+  const email=document.getElementById('r-email').value.trim().toLowerCase();
+  const phone=document.getElementById('r-phone').value.trim();
+  const pass=document.getElementById('r-pass').value;
+  const city=document.getElementById('r-city').value.trim();
+  if(!fname||!lname||!email||!pass||!city){ toast('Saari fields bharo!');return; }
+  if(!email.includes('@')){ showErr('r-email-err','Valid email daalo');return; }
+  if(DB.getUser(email)){ showErr('r-email-err','Yeh email already registered hai!');return; } else hideErr('r-email-err');
+  const user={ email,fname,lname,phone,city,password:pass,bio:'',styles:[],vibes:[],budget:2000,exp:'beginner',langs:'',social:'',trips:[],connections:[],joined:Date.now() };
+  DB.saveUser(user);
+  DB.currentUser=email;
+  // show onboarding for new users
+  document.getElementById('auth-overlay').classList.add('hidden');
+  document.getElementById('onboard-overlay').classList.remove('hidden');
+}
+
+function demoLogin(){
+  DB.seedDemoUsers();
+  DB.currentUser='demo@yatramatch.in';
+  enterApp();
+}
+
+function enterApp(skipOnboard=true){
+  document.getElementById('auth-overlay').classList.add('hidden');
+  document.getElementById('onboard-overlay').classList.add('hidden');
+  document.getElementById('main-app').classList.remove('hidden');
+  loadUserUI();
+  DB.seedDemoUsers();
+}
+
+function doLogout(){
+  DB.currentUser=null;
+  document.getElementById('main-app').classList.add('hidden');
+  document.getElementById('auth-overlay').classList.remove('hidden');
+  document.getElementById('l-email').value='';
+  document.getElementById('l-pass').value='';
+}
+
+function showErr(id,msg){ const el=document.getElementById(id); if(msg)el.textContent=msg; el.classList.add('show'); }
+function hideErr(id){ document.getElementById(id).classList.remove('show'); }
+
+// ════════════════════════════════════════════════
+//  ONBOARDING
+// ════════════════════════════════════════════════
+let obStep=0;
+const obTags={ob_s:[],ob_v:[]};
+
+function obNext(step){
+  document.getElementById('obs'+(obStep)).classList.remove('on');
+  obStep=step;
+  document.getElementById('obs'+step).classList.add('on');
+  ['od0','od1','od2','od3'].forEach((id,i)=>document.getElementById(id).classList.toggle('on',i===step));
+  document.getElementById('qprog')&&(document.getElementById('qprog').style.width=`${((step+1)/4)*100}%`);
+}
+
+function finishOnboard(){
+  const u=DB.getMe(); if(!u)return;
+  DB.updateMe({
+    styles:obTags.ob_s, vibes:obTags.ob_v,
+    budget:parseInt(document.getElementById('ob-budget').value)||2000,
+    exp:document.getElementById('ob-exp').value,
+    langs:document.getElementById('ob-langs').value,
+    bio:document.getElementById('ob-bio').value,
+    social:document.getElementById('ob-social').value,
+  });
+  const dest=document.getElementById('ob-dest').value.trim();
+  if(dest){
+    DB.addTrip({dest,from:document.getElementById('ob-from').value,to:document.getElementById('ob-to').value,desc:document.getElementById('ob-tdesc').value,status:'open'});
+  }
+  enterApp();
+}
+
+// ════════════════════════════════════════════════
+//  LOAD USER UI
+// ════════════════════════════════════════════════
+function loadUserUI(){
+  const u=DB.getMe(); if(!u)return;
+  const initials=(u.fname[0]||'')+(u.lname[0]||'');
+  document.getElementById('nav-avatar').textContent=initials;
+  document.getElementById('nav-name').textContent=u.fname;
+  // pre-fill find form from user prefs
+  if(u.styles&&u.styles.length) u.styles.forEach(s=>{
+    document.querySelectorAll('#ff .tag').forEach(el=>{ if(el.textContent===s){el.classList.add('on');ST.fs.push(s);} });
+  });
+  if(u.budget){ document.getElementById('i-bud').value=u.budget; document.getElementById('bv').textContent='₹'+Number(u.budget).toLocaleString('en-IN')+'/day'; }
+  loadProfile();
+  loadChatList();
+}
+
+// ════════════════════════════════════════════════
+//  PROFILE
+// ════════════════════════════════════════════════
+function loadProfile(){
+  const u=DB.getMe(); if(!u)return;
+  const initials=(u.fname[0]||'')+(u.lname[0]||'');
+  const colors=['linear-gradient(135deg,#FF6B00,#C84B31)','linear-gradient(135deg,#138808,#2ECC71)','linear-gradient(135deg,#6C63FF,#FF6B9D)'];
+  const ci=u.email.charCodeAt(0)%3;
+  document.getElementById('prof-ava').style.background=colors[ci];
+  document.getElementById('prof-ava-txt').textContent=initials;
+  document.getElementById('prof-name').textContent=u.fname+' '+u.lname;
+  const days=Math.floor((Date.now()-(u.joined||Date.now()))/(86400000));
+  document.getElementById('prof-sub').textContent=`📍 ${u.city||'India'} • Member ${days>0?days+' days ago':'today'} • ${u.exp||'beginner'}`;
+  document.getElementById('prof-bio').textContent=u.bio||'Bio add karo...';
+  document.getElementById('prof-langs').textContent=u.langs?'🗣 '+u.langs:'';
+  document.getElementById('prof-social').textContent=u.social?'📱 '+u.social:'';
+  // tags
+  const tagsEl=document.getElementById('prof-tags');
+  tagsEl.innerHTML=(u.styles||[]).map(s=>`<span class="tag on" style="cursor:default">${s}</span>`).join('');
+  // trips
+  const tripsEl=document.getElementById('prof-trips');
+  const trips=u.trips||[];
+  tripsEl.innerHTML=trips.map(t=>`
+    <div class="trip-card">
+      <div class="tdest">📍 ${t.dest}</div>
+      <div class="tdates">${t.from||'TBD'} → ${t.to||'TBD'}</div>
+      <div class="tdesc">${t.desc||''}</div>
+      <span class="tstatus ${t.status==='open'?'st-o':t.status==='matched'?'st-m':''}">${t.status==='open'?'Open for buddies':t.status==='matched'?'Buddy mil gaya!':'Completed'}</span>
+      <button onclick="deleteTrip('${t.id}')" style="float:right;background:transparent;border:none;color:var(--t3);cursor:pointer;font-size:11px;padding:2px 4px;margin-top:4px"><i class="ti ti-trash"></i></button>
+    </div>`).join('')+`<div class="add-trip" onclick="openAddTrip()"><i class="ti ti-plus" style="font-size:24px"></i><span style="font-size:13px;font-weight:600">Trip Add Karo</span></div>`;
+  // connections
+  const connsEl=document.getElementById('prof-conns');
+  const conns=u.connections||[];
+  if(!conns.length){ connsEl.innerHTML=`<div style="color:var(--t3);font-size:12px">Abhi koi connection nahi. Buddy dhundo!</div>`; return; }
+  connsEl.innerHTML=conns.map(c=>{
+    const other=DB.getUser(c.email);
+    if(!other)return'';
+    const ini=(other.fname[0]||'')+(other.lname[0]||'');
+    const grads=['linear-gradient(135deg,#FF6B00,#C84B31)','linear-gradient(135deg,#138808,#2ECC71)','linear-gradient(135deg,#6C63FF,#FF6B9D)'];
+    const g=grads[other.email.charCodeAt(0)%3];
+    return `<div class="conn-card">
+      <div class="conn-ava" style="background:${g}">${ini}</div>
+      <div><div class="conn-name">${other.fname} ${other.lname}</div><div class="conn-loc">${other.city||''} • ${c.status}</div></div>
+      <div class="conn-actions">
+        ${c.status==='pending'?`<button class="conn-btn cb-acc" onclick="acceptConn('${c.email}')">Accept</button><button class="conn-btn cb-dec" onclick="declineConn('${c.email}')">Decline</button>`
+        :`<button class="conn-btn cb-msg" onclick="openChat('${c.email}')">Message</button>`}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function deleteTrip(id){
+  const u=DB.getMe();if(!u)return;
+  u.trips=(u.trips||[]).filter(t=>t.id!==id);
+  DB.saveUser(u);loadProfile();toast('Trip delete ho gayi!');
+}
+function acceptConn(email){ const u=DB.getMe();if(!u)return; const c=u.connections.find(x=>x.email===email);if(c)c.status='accepted';DB.saveUser(u);loadProfile();toast('Connection accept!'); }
+function declineConn(email){ const u=DB.getMe();if(!u)return; u.connections=u.connections.filter(x=>x.email!==email);DB.saveUser(u);loadProfile(); }
+
+function openAddTrip(){ document.getElementById('add-trip-modal').classList.remove('hidden'); }
+function saveTrip(){
+  const dest=document.getElementById('at-dest').value.trim();
+  if(!dest){toast('Destination batao!');return;}
+  DB.addTrip({dest,from:document.getElementById('at-from').value,to:document.getElementById('at-to').value,desc:document.getElementById('at-desc').value,status:document.getElementById('at-status').value});
+  closeModal('add-trip-modal');loadProfile();toast('✅ Trip add ho gayi!');
+  document.getElementById('at-dest').value='';document.getElementById('at-desc').value='';
+}
+
+// ════════════════════════════════════════════════
+//  EDIT PROFILE MODAL
+// ════════════════════════════════════════════════
+function openEditModal(){
+  const u=DB.getMe();if(!u)return;
+  document.getElementById('ep-fname').value=u.fname||'';
+  document.getElementById('ep-lname').value=u.lname||'';
+  document.getElementById('ep-city').value=u.city||'';
+  document.getElementById('ep-bio').value=u.bio||'';
+  document.getElementById('ep-langs').value=u.langs||'';
+  document.getElementById('ep-social').value=u.social||'';
+  document.getElementById('ep-exp').value=u.exp||'beginner';
+  document.getElementById('ep-budget').value=u.budget||2000;
+  document.getElementById('ep-bv').textContent='₹'+Number(u.budget||2000).toLocaleString('en-IN')+'/day';
+  document.querySelectorAll('#ep-tags .tag').forEach(el=>{
+    const on=(u.styles||[]).includes(el.textContent);
+    el.classList.toggle('on',on);
+    if(on&&!ST.ep_s.includes(el.textContent)) ST.ep_s.push(el.textContent);
+  });
+  document.getElementById('edit-modal').classList.remove('hidden');
+}
+function saveProfile(){
+  DB.updateMe({
+    fname:document.getElementById('ep-fname').value.trim(),
+    lname:document.getElementById('ep-lname').value.trim(),
+    city:document.getElementById('ep-city').value.trim(),
+    bio:document.getElementById('ep-bio').value.trim(),
+    langs:document.getElementById('ep-langs').value.trim(),
+    social:document.getElementById('ep-social').value.trim(),
+    exp:document.getElementById('ep-exp').value,
+    budget:parseInt(document.getElementById('ep-budget').value)||2000,
+    styles:ST.ep_s
+  });
+  closeModal('edit-modal');loadProfile();loadUserUI();toast('✅ Profile update ho gayi!');
+}
+function closeModal(id){ document.getElementById(id).classList.add('hidden'); }
+
+// ════════════════════════════════════════════════
+//  STATE & TAG TOGGLE
+// ════════════════════════════════════════════════
+const ST={fs:[],fv:[],ob_s:[],ob_v:[],ep_s:[]};
+function tog(el,g){ 
+  el.classList.toggle('on');
+  const v=el.textContent;
+  if(el.classList.contains('on')){ if(!ST[g])ST[g]=[]; if(!ST[g].includes(v))ST[g].push(v); }
+  else if(ST[g]) ST[g]=ST[g].filter(t=>t!==v);
+}
+function setZone(el,z){ document.querySelectorAll('.zpill').forEach(x=>x.classList.remove('on'));el.classList.add('on');document.getElementById('i-zone').value=z; }
+
+// ════════════════════════════════════════════════
+//  NAV
+// ════════════════════════════════════════════════
+function go(p){
+  document.querySelectorAll('.page').forEach(x=>x.classList.remove('show'));
+  document.getElementById('page-'+p).classList.add('show');
+  document.querySelectorAll('.ntab').forEach((t,i)=>t.classList.toggle('on',['find','explore','chat','quiz','profile'][i]===p));
+  if(p==='explore')initExp();
+  if(p==='quiz')initQuiz();
+  if(p==='profile')loadProfile();
+}
+
+// ════════════════════════════════════════════════
+//  RAG
+// ════════════════════════════════════════════════
+function rag(q){
+  const ql=q.toLowerCase();const res=[];
+  for(const[st,d]of Object.entries(INDIA_KB)){
+    let sc=0;
+    if(ql.includes(st.toLowerCase())||st.toLowerCase().includes(ql.split(' ')[0]))sc+=5;
+    if(d.cities.some(c=>ql.includes(c.toLowerCase())||c.toLowerCase().includes(ql)))sc+=4;
+    if(d.types.some(t=>ql.includes(t.toLowerCase())))sc+=2;
+    if(d.zone.toLowerCase().includes(ql))sc+=1;
+    d.top.forEach(t=>{if(t.toLowerCase().split(' ').some(w=>w.length>3&&ql.includes(w)))sc+=.4;});
+    if(sc>0)res.push({st,d,sc});
+  }
+  return res.sort((a,b)=>b.sc-a.sc).slice(0,4);
+}
+function ragCtx(res){
+  if(!res.length)return'General India travel info.';
+  return res.map(r=>`STATE:${r.st}(${r.d.zone})\nCities:${r.d.cities.join(',')}\nTypes:${r.d.types.join(',')}\nTop:\n${r.d.top.join('\n')}`).join('\n---\n');
+}
+
+// ════════════════════════════════════════════════
+//  FIND MATCHES
+// ════════════════════════════════════════════════
+const CC={Goa:[15.49,73.82],Delhi:[28.61,77.20],Mumbai:[19.07,72.87],Bangalore:[12.97,77.59],Jaipur:[26.91,75.78],Agra:[27.18,78.01],Varanasi:[25.31,83.01],Kerala:[10.85,76.27],Rajasthan:[27.02,74.21],Ladakh:[34.17,77.58],Manali:[32.23,77.18],Shimla:[31.10,77.17],Darjeeling:[27.04,88.26],Kolkata:[22.57,88.36],Chennai:[13.08,80.27],Hyderabad:[17.38,78.48]};
+const SC={'Goa':[15.49,73.82],'Himachal Pradesh':[31.10,77.17],'Uttarakhand':[30.06,79.54],'Rajasthan':[27.02,74.21],'Kerala':[10.85,76.27],'Maharashtra':[19.77,75.71],'Karnataka':[15.31,75.71],'Tamil Nadu':[11.12,78.65],'West Bengal':[22.98,87.85],'Gujarat':[22.25,71.19],'Uttar Pradesh':[26.84,80.94],'Madhya Pradesh':[22.97,78.65],'Jammu and Kashmir':[33.77,76.57],'Assam':[26.20,92.94]};
+let leafMap=null;
+
+async function findMatches(){
+  const dest=document.getElementById('i-dest').value.trim();
+  const zone=document.getElementById('i-zone').value;
+  const bio=document.getElementById('i-bio').value.trim();
+  const bud=document.getElementById('i-bud').value;
+  const styles=ST.fs.join(', ')||'flexible';
+  const vibes=ST.fv.join(', ')||'open';
+  if(!dest){toast('⚠️ Destination batao pehle!');return;}
+
+  const btn=document.getElementById('fbtn');
+  btn.disabled=true;btn.innerHTML='<i class="ti ti-loader-2"></i> Dhundh raha hoon...';
+  const vl=document.getElementById('vl');
+  vl.innerHTML=[1,2,3,4].map(()=>`<div class="skel-c"><div style="display:flex;gap:12px;align-items:center"><div class="sk" style="width:46px;height:46px;border-radius:13px"></div><div style="flex:1"><div class="sk" style="height:14px;width:55%;margin-bottom:8px"></div><div class="sk" style="height:10px;width:38%"></div></div><div class="sk" style="width:46px;height:46px;border-radius:50%"></div></div><div style="margin-top:12px"><div class="sk" style="height:10px;margin-bottom:6px"></div><div class="sk" style="height:10px;width:72%"></div></div></div>`).join('');
+  document.getElementById('rcnt').textContent='Dhundh raha hoon...';
+
+  const rr=rag(dest+' '+zone);const ctx=ragCtx(rr);
+  let mlat=20.59,mlng=78.96;
+  for(const[k,v]of Object.entries(CC)){if(dest.toLowerCase().includes(k.toLowerCase())){mlat=v[0];mlng=v[1];break;}}
+  if(rr.length&&SC[rr[0].st]){mlat=SC[rr[0].st][0];mlng=SC[rr[0].st][1];}
+
+  // Also include other real registered users as potential matches
+  const allUsers=Object.values(DB.users).filter(u=>u.email!==DB.currentUser);
+  const realUsers=allUsers.slice(0,3).map(u=>({name:u.fname+' '+u.lname,initials:(u.fname[0]||'')+(u.lname[0]||''),age:28,from:u.city+', India',matchScore:Math.floor(75+Math.random()*20),destinations:[dest],styles:u.styles||[],budgetLabel:u.budget<1500?'Budget':u.budget<4000?'Mid-range':'Premium',bio:u.bio||u.fname+' se ho. Travel ke shaukeen hoon!',compatReason:'Dono ke travel interests match karte hain!',email:u.email,isReal:true}));
+
+  const prompt=`You are YatraMatch AI. Generate 4 compatible Indian traveler profiles.
+SEEKER: Destination:${dest} ${zone?'('+zone+')':''}, Interests:${styles}, Vibe:${vibes}, Budget:Rs${bud}/day, Bio:${bio||'N/A'}
+RAG DATA:\n${ctx}
+Return JSON array of 4 profiles:{"name":"Indian name","initials":"XX","age":25,"from":"City,State","matchScore":85,"lat":20.0,"lng":78.0,"destinations":["${dest}","nearby place from RAG"],"styles":["2-3 interests"],"budgetLabel":"Budget|Mid-range|Premium","bio":"2 Hinglish sentences with real place names/fees from RAG","compatReason":"One Hinglish sentence."}
+JSON only, no markdown.`;
+
+  try{
+    const res=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:'claude-sonnet-4-6',max_tokens:1400,messages:[{role:'user',content:prompt}]})});
+    const data=await res.json();
+    const raw=data.content.map(c=>c.text||'').join('');
+    const aiProfiles=JSON.parse(raw.replace(/```json|```/g,'').trim());
+    // Merge real users + AI profiles
+    const profiles=[...realUsers,...aiProfiles].slice(0,6);
+    renderList(profiles,dest);renderMap(profiles,mlat,mlng,dest);
+    document.getElementById('rtabs').classList.remove('hidden');
+    document.getElementById('rcnt').textContent=`${profiles.length} matches • ${dest}`;
+    // update match stat
+    const cur=parseInt(document.getElementById('stat-matches').textContent.replace(/,/g,''))||2134;
+    document.getElementById('stat-matches').textContent=(cur+profiles.length).toLocaleString('en-IN');
+  }catch(e){
+    vl.innerHTML=`<div class="empty"><i class="ti ti-wifi-off"></i><h3 style="font-size:14px;color:var(--t2)">Connection issue</h3><p style="font-size:12px">Internet check karo dobara try karo.</p></div>`;
+    document.getElementById('rcnt').textContent='Error';
+  }
+  btn.disabled=false;btn.innerHTML='<i class="ti ti-sparkles"></i> Yatra Saathi Dhundo';
+}
+
+function renderList(profiles,dest){
+  const grads=['linear-gradient(135deg,#FF6B00,#C84B31)','linear-gradient(135deg,#138808,#2ECC71)','linear-gradient(135deg,#6C63FF,#FF6B9D)','linear-gradient(135deg,#F5A623,#FF6B00)'];
+  document.getElementById('vl').innerHTML=profiles.map((p,i)=>`
+    <div class="mcard">
+      ${p.isReal?'<div style="position:absolute;top:.8rem;right:.8rem;background:rgba(46,204,113,.15);color:var(--a2);font-size:9px;font-weight:700;padding:2px 7px;border-radius:6px;border:1px solid rgba(46,204,113,.3)">✅ Real User</div>':''}
+      <div class="mh">
+        <div class="mava" style="background:${grads[i%4]}">${p.initials}</div>
+        <div><div class="mname">${p.name}${p.age?', '+p.age:''}</div><div class="mloc"><i class="ti ti-map-pin" style="font-size:10px"></i> ${p.from}</div></div>
+        <div class="msc"><div class="msc-n">${p.matchScore}%</div><div class="msc-l">match</div></div>
+      </div>
+      <div class="chips">
+        ${(p.destinations||[]).map(d=>`<span class="chip cd">✈ ${d}</span>`).join('')}
+        ${(p.styles||[]).map(s=>`<span class="chip cs">${s}</span>`).join('')}
+        <span class="chip cb">💰 ${p.budgetLabel}</span>
+      </div>
+      <div class="mbio">${p.bio}</div>
+      <div class="mwhy"><i class="ti ti-sparkles" style="font-size:10px;flex-shrink:0;margin-top:1px"></i>${p.compatReason}</div>
+      <div class="macts">
+        <button class="bconn" onclick="connectUser('${p.email||''}','${p.name}',this)"><i class="ti ti-user-plus"></i> Connect</button>
+        <button class="bmsg" onclick="openChat('${p.email||''}','${p.name}')"><i class="ti ti-message"></i> Message</button>
+      </div>
+    </div>`).join('');
+}
+
+function connectUser(email,name,btn){
+  if(email){ DB.addConnection(email,'pending'); toast(`✅ ${name} ko request bheji!`); }
+  else toast(`✅ ${name} ko request bheji!`);
+  btn.textContent='Sent!';btn.disabled=true;
+}
+
+function renderMap(profiles,clat,clng,dest){
+  const mv=document.getElementById('map-view');mv.style.height='calc(100vh - 260px)';
+  setTimeout(()=>{
+    if(leafMap){leafMap.remove();leafMap=null;}
+    leafMap=L.map('map-view').setView([clat,clng],6);
+    L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',{attribution:'©OSM ©CartoDB',maxZoom:18}).addTo(leafMap);
+    const di=L.divIcon({className:'',html:`<div style="background:linear-gradient(135deg,#FF9933,#138808);width:14px;height:14px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 10px rgba(255,153,51,.8)"></div>`,iconSize:[14,14],iconAnchor:[7,7]});
+    L.marker([clat,clng],{icon:di}).addTo(leafMap).bindPopup(`<strong>📍 ${dest}</strong>`);
+    const grads=['#FF6B00','#138808','#6C63FF','#F5A623'];
+    profiles.forEach((p,i)=>{
+      const la=(p.lat||clat)+(Math.random()-.5)*2,ln=(p.lng||clng)+(Math.random()-.5)*2;
+      const ico=L.divIcon({className:'',html:`<div style="background:${grads[i%4]};width:36px;height:36px;border-radius:50%;border:2px solid #fff;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;color:#fff;box-shadow:0 2px 8px rgba(0,0,0,.5)">${p.initials}</div>`,iconSize:[36,36],iconAnchor:[18,18]});
+      L.marker([la,ln],{icon:ico}).addTo(leafMap).bindPopup(`<div style="min-width:180px;padding:4px"><strong>${p.name}</strong><br><span style="font-size:11px;color:#9ba3b8">${p.from}</span><br><span style="color:#2ECC71;font-weight:700">${p.matchScore}% match</span><br><span style="font-size:11px">${p.bio?.substring(0,80)||''}</span></div>`);
+    });
+  },100);
+}
+
+function swv(v){
+  document.querySelectorAll('.rtab').forEach((t,i)=>t.classList.toggle('on',['list','map'][i]===v));
+  document.getElementById('vl').style.display=v==='list'?'block':'none';
+  document.getElementById('vm').classList.toggle('hidden',v!=='map');
+  if(v==='map'&&leafMap)setTimeout(()=>leafMap.invalidateSize(),50);
+}
+
+// ════════════════════════════════════════════════
+//  EXPLORE
+// ════════════════════════════════════════════════
+const TE={Temple:'🙏',Fort:'🏰',Beach:'🏖',Museum:'🏛',Palace:'👑',Park:'🌿','National Park':'🦁',Waterfall:'💧',Church:'⛪',Mosque:'🕌',Monastery:'🧘',Lake:'🏞',Cave:'🪨',Monument:'🗿',Tomb:'⚱️',Market:'🛍',Ghat:'🌅','Bird Sanctuary':'🦜','Wildlife Sanctuary':'🌿','Amusement Park':'🎡'};
+function initExp(){
+  if(document.getElementById('pg').children.length>0)return;
+  [...new Set(ALL_PLACES.map(p=>p.state))].sort().forEach(s=>{const o=document.createElement('option');o.value=s;o.textContent=s;document.getElementById('est').appendChild(o);});
+  [...new Set(ALL_PLACES.map(p=>p.type))].sort().forEach(t=>{const o=document.createElement('option');o.value=t;o.textContent=t;document.getElementById('ety').appendChild(o);});
+  fp();
+}
+function fp(){
+  const s=document.getElementById('es').value.toLowerCase();
+  const st=document.getElementById('est').value;
+  const ty=document.getElementById('ety').value;
+  const bt=document.getElementById('ebt').value;
+  const f=ALL_PLACES.filter(p=>{
+    if(s&&!p.name.toLowerCase().includes(s)&&!p.city.toLowerCase().includes(s))return false;
+    if(st&&p.state!==st)return false;
+    if(ty&&p.type!==ty)return false;
+    if(bt&&p.best_time!==bt&&p.best_time!=='All')return false;
+    return true;
+  }).sort((a,b)=>parseFloat(b.rating||0)-parseFloat(a.rating||0));
+  document.getElementById('ec').textContent=`${f.length} jagah`;
+  document.getElementById('pg').innerHTML=f.slice(0,60).map(p=>`
+    <div class="pcard" onclick="chatPlace('${p.name.replace(/'/g,"\\'")}','${p.city}')">
+      <div class="ptop"><div class="pname">${TE[p.type]||'📍'} ${p.name}</div><div class="prat">⭐${p.rating}</div></div>
+      <div class="pcity"><i class="ti ti-map-pin" style="font-size:10px"></i>${p.city}, ${p.state}</div>
+      <div class="pchips"><span class="pchip">${p.type}</span>${p.significance&&p.significance!='None'?`<span class="pchip">${p.significance}</span>`:''}</div>
+      <div class="pfee">${p.fee==='0'?'✅ Free':'💰 ₹'+p.fee} • ${p.hours}hr</div>
+    </div>`).join('')+(f.length>60?`<div style="grid-column:1/-1;text-align:center;padding:1rem;color:var(--t3);font-size:12px">+${f.length-60} more. Filter karo.</div>`:'');
+}
+function chatPlace(n,c){go('chat');setTimeout(()=>{document.getElementById('cinp').value=`${n} (${c}) ke baare mein bato — entry fee, best time, aas paas kya hai?`;sc();},300);}
+
+// ════════════════════════════════════════════════
+//  CHAT — Multi-conversation with persistence
+// ════════════════════════════════════════════════
+let activeConvId='ai_main';
+const convs={};  // convId -> {type:'ai'|'user', email, name, grad}
+
+function loadChatList(){
+  const u=DB.getMe();if(!u)return;
+  // AI conv always present
+  convs['ai_main']={type:'ai',name:'YatraAI Planner',grad:'linear-gradient(135deg,#FF6B00,#C84B31)',av:'AI',stat:'325 places • RAG-powered'};
+  // Real user convs from connections
+  (u.connections||[]).filter(c=>c.status==='accepted').forEach(c=>{
+    const other=DB.getUser(c.email);if(!other)return;
+    const id='user_'+c.email;
+    convs[id]={type:'user',email:c.email,name:other.fname+' '+other.lname,grad:['linear-gradient(135deg,#FF6B00,#C84B31)','linear-gradient(135deg,#138808,#2ECC71)','linear-gradient(135deg,#6C63FF,#FF6B9D)'][other.email.charCodeAt(0)%3],av:(other.fname[0]||'')+(other.lname[0]||''),stat:other.city+' • '+other.exp};
+  });
+  renderChatList();
+  openConv('ai_main');
+}
+
+function renderChatList(){
+  const el=document.getElementById('clist');
+  el.innerHTML=Object.entries(convs).map(([id,c])=>{
+    const msgs=c.type==='ai'?DB.getAiMessages(id):DB.getMessages(c.email);
+    const last=msgs.length?msgs[msgs.length-1].text.substring(0,35)+'...':'Start karo...';
+    const unread=c.type==='user'?msgs.filter(m=>m.from===c.email&&m.ts>((DB.getMe()||{}).lastRead||0)).length:0;
+    return `<div class="citem ${id===activeConvId?'on':''}" id="ci_${id}" onclick="openConv('${id}')">
+      <div class="cav" style="background:${c.grad}">${c.av}</div>
+      <div style="flex:1;min-width:0"><div class="cn2">${c.name}</div><div class="cl2">${last}</div></div>
+      ${unread?`<div class="cbdg">${unread}</div>`:''}
+    </div>`;
+  }).join('');
+}
+
+function newConv(){ openConv('ai_main'); }
+
+function openConv(id){
+  activeConvId=id;
+  const c=convs[id];if(!c)return;
+  document.querySelectorAll('.citem').forEach(el=>el.classList.remove('on'));
+  const el=document.getElementById('ci_'+id);if(el)el.classList.add('on');
+  document.getElementById('cava').textContent=c.av;
+  document.getElementById('cava').style.background=c.grad;
+  document.getElementById('cname').textContent=c.name;
+  document.getElementById('cstat').textContent=c.stat;
+  document.getElementById('qrow').style.display=c.type==='ai'?'flex':'none';
+  const msgsEl=document.getElementById('cmsgs');msgsEl.innerHTML='';
+  if(c.type==='ai'){
+    const saved=DB.getAiMessages(id);
+    if(!saved.length){
+      am('a','🙏 Namaste! Main hoon <strong>YatraAI</strong> — 325 Indian places ka knowledge liye baitha hoon.<br><br>Itinerary, budget (INR), train routes, travel buddy — sab mein help karunga! 🇮🇳',true);
+    } else {
+      saved.forEach(m=>am(m.role==='user'?'u':'a',m.text,m.role!=='user'));
+    }
+  } else {
+    const msgs=DB.getMessages(c.email);
+    if(!msgs.length){ am('a',`Namaste! Main ${c.name} hoon 😊 Tu kahan ghoomne ja raha hai?`,false); }
+    else msgs.forEach(m=>{ const isMe=m.from===DB.currentUser; am(isMe?'u':'a',m.text,false); });
+  }
+}
+
+function openChat(email, nameHint){
+  const id='user_'+email;
+  if(!convs[id]){
+    const other=DB.getUser(email);
+    const name=other?(other.fname+' '+other.lname):nameHint||'Traveler';
+    const grad=['linear-gradient(135deg,#FF6B00,#C84B31)','linear-gradient(135deg,#138808,#2ECC71)','linear-gradient(135deg,#6C63FF,#FF6B9D)'][(email||'a').charCodeAt(0)%3];
+    convs[id]={type:'user',email,name,grad,av:name.split(' ').map(w=>w[0]||'').join('').toUpperCase().substring(0,2),stat:'YatraMatch user'};
+    renderChatList();
+  }
+  go('chat');setTimeout(()=>openConv(id),100);
+}
+
+function tn(){return new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});}
+function am(role,html,isAI){
+  const msgs=document.getElementById('cmsgs');
+  const d=document.createElement('div');d.className=`msg ${role}`;
+  d.innerHTML=`<div class="bbl">${html}</div>${isAI?'<div class="ragsm"><i class="ti ti-database" style="font-size:9px"></i> RAG: 325 places</div>':''}<div class="mmeta">${isAI?'YatraAI':'Tum'} • ${tn()}</div>`;
+  msgs.appendChild(d);msgs.scrollTop=msgs.scrollHeight;
+}
+function sty(){const m=document.getElementById('cmsgs');const d=document.createElement('div');d.className='msg a';d.id='ty';d.innerHTML='<div class="bbl"><span class="td"></span><span class="td"></span><span class="td"></span></div>';m.appendChild(d);m.scrollTop=m.scrollHeight;}
+function hty(){const t=document.getElementById('ty');if(t)t.remove();}
+
+let busy=false;
+async function sc(){
+  if(busy)return;
+  const inp=document.getElementById('cinp');const text=inp.value.trim();if(!text)return;
+  const c=convs[activeConvId];
+  if(!c)return;
+  if(c.type==='user'){
+    am('u',text.replace(/\n/g,'<br>'),false);
+    DB.addMessage(c.email,text);
+    inp.value='';inp.style.height='auto';
+    setTimeout(()=>{
+      const u=DB.getUser(c.email);
+      const replies=u&&u.bio?[u.bio.substring(0,80)+'... ',`Haan bilkul! Mujhe bhi ${text.split(' ').slice(0,3).join(' ')} pasand hai!`,'Kab ka plan hai? Main bhi soch raha tha kuch aisa!']:['Haan bilkul! 😊','Great idea! Kab ka plan hai?','Sounds amazing! Let\'s plan together!'];
+      const reply=replies[Math.floor(Math.random()*replies.length)];
+      am('a',reply,false);
+      DB.addMessage(c.email,'[auto-reply] '+reply);
+      renderChatList();
+    },700+Math.random()*600);
+    return;
+  }
+  // AI chat
+  document.getElementById('qrow').style.display='none';
+  am('u',text.replace(/\n/g,'<br>'),false);
+  DB.addAiMessage(activeConvId,'user',text);
+  inp.value='';inp.style.height='auto';
+  busy=true;document.getElementById('sbtn').disabled=true;sty();
+  const rr=rag(text);const ctx=ragCtx(rr);
+  const u=DB.getMe();
+  const sys=`You are YatraAI for YatraMatch, India travel buddy app.
+USER: ${u?.fname||'traveler'} from ${u?.city||'India'}, interests: ${(u?.styles||[]).join(',')}, budget:Rs${u?.budget||2000}/day.
+RAG DATA:\n${ctx}
+Reply Hinglish. Use real Rs fees/ratings from data. Be concise, warm, practical.`;
+  const history=DB.getAiMessages(activeConvId).slice(-12).map(m=>({role:m.role==='user'?'user':'assistant',content:m.text}));
+  try{
+    const res=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:'claude-sonnet-4-6',max_tokens:800,system:sys,messages:history})});
+    const data=await res.json();
+    const reply=data.content.map(c=>c.text||'').join('');
+    DB.addAiMessage(activeConvId,'assistant',reply);
+    hty();am('a',reply.replace(/\n/g,'<br>').replace(/\*\*(.*?)\*\*/g,'<strong>$1</strong>'),true);
+  }catch(e){hty();am('a','⚠️ Connection issue. Dobara try karo!',true);}
+  busy=false;document.getElementById('sbtn').disabled=false;renderChatList();
+}
+function qs(t){document.getElementById('cinp').value=t;sc();}
+
+// ════════════════════════════════════════════════
+//  QUIZ
+// ════════════════════════════════════════════════
+const QS=[
+  {q:'Subah uthke pehla kaam kya karte ho yatra mein?',o:[{i:'☕',t:'Chai pi ke aaram se plan banao'},{i:'🏃',t:'Jaldi uthke sab ghoom aao bheed se pehle'},{i:'🗺',t:'Bina plan ke bas chal pado'},{i:'😴',t:'Late uthna — raat bhar ghume the!'}]},
+  {q:'Budget philosophy kaisi hai tumhari?',o:[{i:'🎒',t:'Ultra budget — dharmshala, local khana'},{i:'⚖️',t:'Mid-range — comfortable par faaltu nahi'},{i:'✨',t:'Kuch special pe kharch karo'},{i:'🛎',t:'Comfort zaroori — 3-star se kam nahi'}]},
+  {q:'Local ghar khana khilane bulata hai. Kya karoge?',o:[{i:'🙌',t:'Haan — yahi asli India hai!'},{i:'🤔',t:'Safe lagay toh jaaunga'},{i:'😅',t:'Shukriya bolke mana kar dunga'},{i:'📸',t:'Jaaunga aur sab photo bhi lunga'}]},
+  {q:'India mein sabse zyada kya dekhna chahte ho?',o:[{i:'🏰',t:'Forts, temples aur history'},{i:'🌿',t:'Jungles, wildlife aur nature'},{i:'🏖',t:'Beaches aur coastal vibes'},{i:'🍛',t:'Street food aur local bazaar'}]},
+  {q:'Train 4 ghante late ho gayi. Kya karte ho?',o:[{i:'😄',t:'Platform pe naye logon se dosti karo!'},{i:'📱',t:'Phone pe content dekho'},{i:'😤',t:'Frustrated ho jaate ho'},{i:'🎲',t:'Station ke paas explore karte ho'}]},
+  {q:'Tempo kaisa prefer karte ho?',o:[{i:'🐢',t:'Slow — ek jagah pe zyada waqt'},{i:'⚡',t:'Fast — jitna ho sake utna ghoom lo'},{i:'📅',t:'Sab plan karke chalo'},{i:'🎲',t:'Spontaneous — koi plan nahi'}]},
+  {q:'Khane mein kitna adventure karte ho?',o:[{i:'🍜',t:'Sab try — chahe weird ho'},{i:'🌮',t:'Local mostly, safe bhi raho'},{i:'🥗',t:'Healthy clean food'},{i:'🍔',t:'Ghar jaisa kabhi kabhi dhundhta hoon'}]},
+  {q:'Group mein disagreement ho toh?',o:[{i:'🤝',t:'Turant compromise'},{i:'💬',t:'Openly discuss karo'},{i:'🚶',t:'Alag ho jao apna plan karo'},{i:'📋',t:'Mera plan best tha!'}]},
+  {q:'Famous tourist spot baare mein?',o:[{i:'📸',t:'Must visit — classic hain isliye'},{i:'🏚',t:'Hidden gems prefer karta hoon'},{i:'⚖️',t:'Mix — dono important hain'},{i:'🤷',t:'Mood pe depend hai'}]},
+  {q:'2 hafte baad social battery?',o:[{i:'⚡',t:'Full — logon se energy milti hai'},{i:'🔋',t:'Half — daily alone time chahiye'},{i:'🪫',t:'Khatam — solo prefer karta hoon'},{i:'🔌',t:'Logon pe depend karta hai'}]}
+];
+const QT=[
+  {name:'Itihaas Premi',icon:'🏰',desc:'Tu passionate history lover hai. Forts, temples, Mughal architecture — har jagah mein teri story dhundti hai. Ideal buddy: woh jo monuments mein ghanton baat kar sake.',traits:{pace:'Slow & detailed',budget:'Mid-range',social:'Intellectually social',style:'Historical & Cultural'}},
+  {name:'Jungle Explorer',icon:'🌿',desc:'Wildlife aur nature call karte hain. Kaziranga, Ranthambore teri list pe hain. Buddy: 5am safari ke liye ready ho aur baarish mein bhi nature dekhe.',traits:{pace:'Active & early',budget:'Flexible',social:'Nature gang',style:'Wildlife & Adventure'}},
+  {name:'Beach Bum',icon:'🏖',desc:'Goa, Andaman, Kerala — samundar ke paas teri soul rehti hai. Sunset + chai = perfection. Buddy: beach pe ghante baith sake aur seafood share kare.',traits:{pace:'Relaxed',budget:'Budget',social:'Chill vibes',style:'Beaches & Sunsets'}},
+  {name:'Foodie Yatri',icon:'🍛',desc:'Teri yatra bazaaron aur dhabas se hoti hai. Lucknowi biryani, filter coffee, vada pav — priority yahi hai. Buddy: khane ke liye 2km bhi chale!',traits:{pace:'Slow & savoring',budget:'Street food',social:'Foodie community',style:'Local food & Markets'}},
+];
+let qi=0;const ans=[];
+function initQuiz(){if(document.getElementById('qbody').innerHTML.includes('qstep'))return;bldQ();}
+function bldQ(){
+  document.getElementById('qbody').innerHTML=QS.map((q,i)=>`
+    <div class="qstep ${i===0?'on':''}" id="qs-${i}">
+      <div class="qnum">Sawaal ${i+1}/${QS.length}</div>
+      <div class="qtxt">${q.q}</div>
+      <div class="qopts">${q.o.map((o,j)=>`<button class="qopt" onclick="pk(${i},${j},this)"><span class="qico">${o.i}</span><span>${o.t}</span></button>`).join('')}</div>
+      <div class="qnav"><button class="bqn bprev" onclick="pQ(${i})" ${i===0?'style="visibility:hidden"':''}>← Wapas</button><button class="bqn bnxt" id="qn-${i}" onclick="nQ(${i})" disabled>Aage →</button></div>
+    </div>`).join('')+'<div class="qstep" id="qs-res"></div>';
+}
+function pk(qi,oi,el){document.querySelectorAll(`#qs-${qi} .qopt`).forEach(b=>b.classList.remove('pk'));el.classList.add('pk');ans[qi]=oi;document.getElementById(`qn-${qi}`).disabled=false;}
+function nQ(i){
+  if(i===QS.length-1){showRes();return;}
+  document.getElementById('qs-'+i).classList.remove('on');document.getElementById('qs-'+(i+1)).classList.add('on');
+  document.getElementById(`qn-${i+1}`).textContent=i===QS.length-2?'Result! 🎯':'Aage →';
+  document.getElementById('qprog').style.width=`${((i+2)/QS.length)*100}%`;
+}
+function pQ(i){if(!i)return;document.getElementById('qs-'+i).classList.remove('on');document.getElementById('qs-'+(i-1)).classList.add('on');document.getElementById('qprog').style.width=`${(i/QS.length)*100}%`;}
+function showRes(){
+  const sc=[0,0,0,0];ans.forEach(a=>{if(a>=0&&a<4)sc[a]+=1;});
+  const ti=sc.indexOf(Math.max(...sc));const t=QT[ti];
+  // save to profile
+  DB.updateMe({travelType:t.name});
+  const ms=[
+    {l:'Spontaneity',v:Math.min(100,ans.filter(a=>a===2||a===3).length*12+20)},
+    {l:'Social Energy',v:Math.min(100,ans.filter(a=>a===0).length*13+15)},
+    {l:'Budget Savviness',v:Math.min(100,ans.filter(a=>a===0||a===1).length*11+10)},
+    {l:'Adventure Level',v:Math.min(100,ans.filter(a=>a===1||a===2).length*13+15)},
+  ];
+  document.querySelectorAll('.qstep').forEach(s=>s.classList.remove('on'));
+  const r=document.getElementById('qs-res');r.classList.add('on');
+  r.innerHTML=`<div style="text-align:center">
+    <div style="width:80px;height:80px;border-radius:50%;background:linear-gradient(135deg,var(--sf),var(--pr));display:flex;align-items:center;justify-content:center;font-size:2.2rem;margin:0 auto 1rem">${t.icon}</div>
+    <div style="font-size:1.3rem;font-weight:800;margin-bottom:.4rem">Tu hai — ${t.name}! 🎉</div>
+    <div style="color:var(--t2);font-size:.9rem;line-height:1.7;max-width:420px;margin:0 auto 1.2rem">${t.desc}</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:1rem 0">
+      ${Object.entries(t.traits).map(([k,v])=>`<div style="background:var(--card);border:1px solid var(--bd);border-radius:11px;padding:10px"><div style="font-size:10px;font-weight:700;color:var(--t3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:3px">${k}</div><div style="font-size:12px;font-weight:600;color:var(--sf2)">${v}</div></div>`).join('')}
+    </div>
+    <div style="margin:1rem 0">${ms.map(m=>`<div style="margin-bottom:10px"><div style="display:flex;justify-content:space-between;font-size:10px;color:var(--t3);margin-bottom:4px"><span>${m.l}</span><span>${m.v}%</span></div><div style="background:var(--bg3);border-radius:8px;height:6px;overflow:hidden"><div style="height:6px;border-radius:8px;background:linear-gradient(90deg,var(--sf),var(--a2));width:0%;transition:width 1s ease" data-val="${m.v}"></div></div></div>`).join('')}</div>
+    <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:1rem">
+      <button class="bp" onclick="go('find');toast('🎯 ${t.name} ke liye matches dhundh raha hoon!')"><i class="ti ti-users"></i> Buddy Dhundo</button>
+      <button class="bo" onclick="rstQ()"><i class="ti ti-refresh"></i> Dobara Lo</button>
+    </div>
+  </div>`;
+  document.getElementById('qprog').style.width='100%';
+  setTimeout(()=>{document.querySelectorAll('[data-val]').forEach(el=>{el.style.width=el.dataset.val+'%';});},300);
+}
+function rstQ(){ans.length=0;document.getElementById('qbody').innerHTML='';document.getElementById('qprog').style.width='10%';bldQ();}
+
+// ════════════════════════════════════════════════
+//  TOAST
+// ════════════════════════════════════════════════
+function toast(msg){const t=document.createElement('div');t.className='toast';t.textContent=msg;document.body.appendChild(t);setTimeout(()=>t.remove(),3000);}
+
+// ════════════════════════════════════════════════
+//  INIT — check if already logged in
+// ════════════════════════════════════════════════
+(function init(){
+  DB.seedDemoUsers();
+  if(DB.currentUser&&DB.getUser(DB.currentUser)){
+    enterApp();
+  }
+})();
+</script>
+</body>
+</html>
